@@ -15,3 +15,5 @@ T2: added sync schema, local-only authenticated simulator, CLI enqueue and bound
 T3: added streamed fictional CSV import, normalized reference matching, exact currency and amount checks, review status and transactional audit. Repeat runs skip processed entries. No fuzzy verification.
 
 T4: added CLI asset transfers, version-aware expiry, manual return, reassignment, and transactional audit.
+
+T5: added current-state monthly inventory snapshots, immutable repeats and CLI report; documented late-capture semantics.

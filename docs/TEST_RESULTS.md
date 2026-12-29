@@ -15,3 +15,5 @@ T2: local tests passed authentication failure, duplicate delivery, conflicting k
 T3: php tests/reconcile.php passed isolated temporary-table checks for matching, duplicate imports and entries, missing references, amount and currency mismatch, ambiguous deposits, invalid CSV rollback, and repeat run audit counts.
 
 T4: php tests/assets.php passed temporary-table tests for expiry boundary, extension, repeated job, manual return and permanent reassignment.
+
+T5: php tests/inventory.php passed isolated checks for UTC month boundaries, immutable same-month repeat and new-month counts.

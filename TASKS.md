@@ -1,5 +1,4 @@
 # Tasks
 
-- T0-T4: implemented; tests and initial benchmark observations recorded.
-- T5: pending.
-- T6: final validation and benchmark pending.
+- T0-T5: implemented and initial tests recorded.
+- T6: final validation and 100,000-row benchmark pending.

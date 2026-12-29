@@ -7,3 +7,5 @@ Sync uses local sync_records and sync_attempts plus remote received_records. A d
 Reconciliation tables: deposits, bank_imports, bank_entries and reconciliation_audit. Import identity is the file SHA-256. References are uppercase with spaces and hyphens removed. Unique deposit_id prevents reuse of a verified deposit. CLI import and reconciliation share a named database lock. Imports validate transactionally and enforce disk checks.
 
 Assets use assignment_version to prevent a stale transfer from overwriting a later assignment. Asset transitions and audit records are transactional. Expiry date is inclusive in UTC.
+
+Inventory snapshot month starts at 00:00 UTC on day one. The first execution in that UTC month records current counts and capture time, even if late; it never creates a missed historical snapshot. Month and status keys are unique, and repeats do not rewrite existing counts.
