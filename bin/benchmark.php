@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { exit(1); }
 require dirname(__DIR__) . '/report.php';
 $db=database(config(),'portfolio_ops_demo');
 echo 'PHP ',PHP_VERSION,'; MariaDB/MySQL ',$db->server_info,PHP_EOL;

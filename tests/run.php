@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { exit(1); }
 require dirname(__DIR__) . '/report.php';
 function check(bool $condition, string $message): void { if (!$condition) { throw new RuntimeException($message); } }
 check(date_default_timezone_get() === 'UTC', 'Timezone');

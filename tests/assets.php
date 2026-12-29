@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { exit(1); }
 require dirname(__DIR__) . '/assets.php';
 function checkAsset(bool $ok,string $message): void { if (!$ok) { throw new RuntimeException($message); } }
 $db=database(config(),'portfolio_ops_demo');
