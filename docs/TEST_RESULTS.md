@@ -9,3 +9,5 @@ PHP lint passed for bin/setup.php and bin/seed.php. Setup and seed have not been
 T0: php bin/setup.php and php bin/seed.php exited 0; PHP lint passed for bin scripts. Functional report and synchronization tests remain pending.
 
 T1: php tests/run.php passed isolated temporary-table tests for invalid filters including injection, totals, empty results and stable paging. Local HTTP: report 200, lookup limited to 100, sub-three-character query empty, wildcard and injection inputs empty, known exact prefix returned one. Posted CSV: 5,000 records, total 2,502,450. Invalid status returned 400. No cold-cache or 100,000-row benchmark yet.
+
+T2: local tests passed authentication failure, duplicate delivery, conflicting key, timeout after remote commit followed by successful retry, and malformed response followed by successful retry. The first test shell returned exit code 1 despite printing passing checks; the individual checks and follow-up malformed test completed as recorded. The initial PowerShell secret generation failed and was corrected. Synthetic integration records remain in the dedicated databases.

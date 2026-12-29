@@ -9,3 +9,5 @@ Added draft schema, database creation script and synthetic seed script. These ar
 T0: applied bin/schema.sql through bin/setup.php to the two newly created dedicated databases. php bin/seed.php inserted 10 branches, 14,000 customers and 10,000 collections; data is deterministic. Existing data is never reset. Seed checks database-drive free space after each batch.
 
 T1: added report.php and public report/lookup with prepared filters, bounded pagination, streamed CSV and debounced lookup. Added temporary-table tests and initial local measurements. Enforced local database host.
+
+T2: added sync schema, local-only authenticated simulator, CLI enqueue and bounded retry worker. Attempts are persisted before HTTP; results and local state are transactional. Test-only failures require DEMO_TEST_MODE. Initial secret generation used an unsupported PowerShell API and failed; corrected with BitConverter and generated a local secret without logging it.

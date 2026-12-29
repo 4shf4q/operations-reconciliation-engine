@@ -7,3 +7,5 @@ Requirements: PHP 8.x with mysqli and curl, local MySQL or MariaDB. Copy .env.ex
 Run `php bin/setup.php`, then `php bin/seed.php` for 10,000 collections and 14,000 customers. The seed refuses nonempty tables. If interrupted, inspect existing data manually; it does not reset partial data. Run `php tests/run.php` and `php -S 127.0.0.1:8000 -t public` for the current basic page. Features remain under development; see TASKS.md.
 
 The home page provides filtered collection totals and paginated results, CSV export, and customer prefix lookup.
+
+Synchronization: configure a random local API_SECRET of at least 32 characters in .env, run `php bin/sync-schema.php`, start `php -S 127.0.0.1:18880 -t public`, then queue with `php bin/sync.php enqueue REF KEY PAYLOAD` and send due records with `php bin/sync.php run`. Schedule the worker externally if desired. Run `php tests/sync.php` while the local server is running. Tests create synthetic records which remain in the demo databases.
