@@ -14,6 +14,9 @@ function config(): array
     if ($values === false) {
         throw new RuntimeException('Could not read .env.');
     }
+    if (!in_array($values['DB_HOST'] ?? '', ['127.0.0.1', 'localhost', '::1'], true)) {
+        throw new RuntimeException('Database host must be local.');
+    }
     return $values;
 }
 

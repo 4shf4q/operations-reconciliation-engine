@@ -1,11 +1,29 @@
 <?php
 
 declare(strict_types=1);
-
-require dirname(__DIR__) . '/config.php';
-
-if (date_default_timezone_get() !== 'UTC') {
-    fwrite(STDERR, "Timezone check failed\n");
-    exit(1);
+require dirname(__DIR__) . '/report.php';
+function check(bool $condition, string $message): void { if (!$condition) { throw new RuntimeException($message); } }
+check(date_default_timezone_get() === 'UTC', 'Timezone');
+foreach ([['from'=>'2024-02-30'], ['from'=>'2024-02-02','to'=>'2024-01-01'], ['status'=>"posted' OR 1=1 --"], ['method'=>[]]] as $bad) {
+    try { reportFilters($bad); throw new RuntimeException('Invalid filter accepted'); } catch (InvalidArgumentException $expected) {}
 }
-echo "UTC configuration check passed\n";
+$db = database(config(), 'portfolio_ops_demo');
+$db->query('CREATE TEMPORARY TABLE branches (id INT PRIMARY KEY, name VARCHAR(100))');
+$db->query('CREATE TEMPORARY TABLE customers (id INT PRIMARY KEY, name VARCHAR(100))');
+$db->query('CREATE TEMPORARY TABLE collections (id INT PRIMARY KEY, branch_id INT, customer_id INT, business_date DATE, status VARCHAR(20), method VARCHAR(20), amount DECIMAL(12,2))');
+$db->query("INSERT INTO branches VALUES (1,'A')");
+$db->query("INSERT INTO customers VALUES (1,'Test')");
+$db->query("INSERT INTO collections VALUES (1,1,1,'2024-01-01','posted','cash',12.50),(2,1,1,'2024-01-01','posted','cash',5.25),(3,1,1,'2024-01-02','pending','transfer',1.00)");
+$filters = reportFilters(['status'=>'posted']);
+$total = reportStatement($db,$filters,'SELECT COUNT(*) AS count, COALESCE(SUM(c.amount),0) AS total')->get_result()->fetch_assoc();
+check((int)$total['count'] === 2 && $total['total'] === '17.75', 'Filtered totals');
+$select = 'SELECT c.id, c.business_date, b.name AS branch, u.name AS customer, c.status, c.method, c.amount';
+$first = reportStatement($db,$filters,$select,true,1,0)->get_result()->fetch_assoc();
+$second = reportStatement($db,$filters,$select,true,1,1)->get_result()->fetch_assoc();
+check((int)$first['id'] === 2 && (int)$second['id'] === 1, 'Stable pagination');
+$empty = reportStatement($db,reportFilters(['from'=>'2025-01-01']),$select,true,50,0)->get_result();
+check($empty->num_rows === 0, 'Empty results');
+$rows = reportStatement($db,$filters,$select)->get_result(); $sum = 0;
+while ($row = $rows->fetch_assoc()) { $sum += (int) round((float)$row['amount'] * 100); }
+check($sum === 1775, 'Export query totals');
+echo "UTC, filter validation, injection, totals, ordering, pagination, empty results and export query passed.\n";

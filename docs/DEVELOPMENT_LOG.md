@@ -7,3 +7,5 @@ Added config.php, public/index.php and tests/run.php. The config restricts datab
 Added draft schema, database creation script and synthetic seed script. These are not ready to run: schema application and resource limits require completion. Verified both database names were absent; no database writes.
 
 T0: applied bin/schema.sql through bin/setup.php to the two newly created dedicated databases. php bin/seed.php inserted 10 branches, 14,000 customers and 10,000 collections; data is deterministic. Existing data is never reset. Seed checks database-drive free space after each batch.
+
+T1: added report.php and public report/lookup with prepared filters, bounded pagination, streamed CSV and debounced lookup. Added temporary-table tests and initial local measurements. Enforced local database host.

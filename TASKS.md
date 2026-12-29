@@ -1,5 +1,5 @@
 # Tasks
 
-- T0: complete: initial configuration, schema, setup, seed, page and test runner.
-- T1: in progress; collection report, search and functional tests pending.
+- T0: complete.
+- T1: implemented and initial tests and measurements passed; broader final baseline benchmark pending under T6.
 - T2-T6: pending.
