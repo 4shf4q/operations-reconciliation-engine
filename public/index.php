@@ -8,7 +8,6 @@ try {
     $rawPage = $_GET['page'] ?? '1';
     if (!is_string($rawPage) || !ctype_digit($rawPage) || (int) $rawPage < 1 || (int) $rawPage > 100000) { throw new InvalidArgumentException('Invalid page.'); }
     $page = (int) $rawPage; $db = database(config(), 'portfolio_ops_demo');
-    $totals = reportStatement($db, $filters, 'SELECT COUNT(*) AS count, COALESCE(SUM(c.amount),0) AS total')->get_result()->fetch_assoc();
     $select = 'SELECT c.id, c.business_date, b.name AS branch, u.name AS customer, c.status, c.method, c.amount';
     if (($_GET['export'] ?? '') === 'csv') {
         header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="collections.csv"');
@@ -17,6 +16,7 @@ try {
         while ($stmt->fetch()) { fputcsv($out, [$id,$date,$branch,$customer,$status,$method,$amount], ',', '"', ''); }
         fclose($out); exit;
     }
+    $totals = reportStatement($db, $filters, 'SELECT COUNT(*) AS count, COALESCE(SUM(c.amount),0) AS total')->get_result()->fetch_assoc();
     $rows = reportStatement($db, $filters, $select, true, 50, ($page - 1) * 50)->get_result();
 } catch (InvalidArgumentException $e) { http_response_code(400); exit(h($e->getMessage())); }
 catch (Throwable $e) { http_response_code(500); exit('Unable to load report.'); }
