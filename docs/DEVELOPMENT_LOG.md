@@ -19,3 +19,5 @@ T4: added CLI asset transfers, version-aware expiry, manual return, reassignment
 T5: added current-state monthly inventory snapshots, immutable repeats and CLI report; documented late-capture semantics.
 
 T6: added bounded benchmark seed and benchmark scripts plus automated synchronization recovery tests. Measured warm SQL and HTTP timings and project/database file sizes. Cold cache was not forced on the shared local server.
+
+Baseline tag check initially reported an existing tag due to a PowerShell null-versus-empty comparison. A subsequent explicit tag count was zero; no existing tag was moved.
