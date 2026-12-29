@@ -12,7 +12,7 @@ function assetAction(mysqli $db,string $action,int $id,array $args,string $today
         $transferId=null;
         if ($action==='transfer') {
             if ($active || count($args)!==3 || trim($args[0])==='' || mb_strlen($args[0])>100) { throw new InvalidArgumentException('Invalid transfer'); }
-            [$holder,$effective,$expiry]=$args; assetDate($effective); assetDate($expiry);
+            [$holder,$effective,$expiry]=$args; $holder=trim($holder); assetDate($effective); assetDate($expiry);
             if ($effective!==$today || $expiry<$effective) { throw new InvalidArgumentException('Transfer must start today and expire on or after start'); }
             $version=(int)$asset['assignment_version']+1;
             $stmt=$db->prepare("INSERT INTO asset_transfers (asset_id,original_holder,temporary_holder,effective_date,expiry_date,assignment_version,status) VALUES (?,?,?,?,?,?,'active')");
@@ -21,10 +21,10 @@ function assetAction(mysqli $db,string $action,int $id,array $args,string $today
         } elseif ($action==='assign') {
             if (count($args)!==1 || trim($args[0])==='' || mb_strlen($args[0])>100) { throw new InvalidArgumentException('Invalid holder'); }
             if ($active) { $transferId=(int)$active['id']; $stmt=$db->prepare("UPDATE asset_transfers SET status='superseded' WHERE id=?"); $stmt->bind_param('i',$transferId); $stmt->execute(); }
-            $stmt=$db->prepare('UPDATE assets SET holder=?,assignment_version=assignment_version+1 WHERE id=?'); $stmt->bind_param('si',$args[0],$id); $stmt->execute();
+            $holder=trim($args[0]); $stmt=$db->prepare('UPDATE assets SET holder=?,assignment_version=assignment_version+1 WHERE id=?'); $stmt->bind_param('si',$holder,$id); $stmt->execute();
         } elseif ($action==='extend') {
             if (!$active || count($args)!==1) { throw new InvalidArgumentException('No active transfer'); }
-            $expiry=assetDate($args[0]); if ($expiry < $active['expiry_date']) { throw new InvalidArgumentException('Cannot shorten expiry'); }
+            $expiry=assetDate($args[0]); if ($expiry < $active['expiry_date'] || $expiry < $today) { throw new InvalidArgumentException('Expiry cannot be shortened or in the past'); }
             $transferId=(int)$active['id']; $stmt=$db->prepare('UPDATE asset_transfers SET expiry_date=? WHERE id=?'); $stmt->bind_param('si',$expiry,$transferId); $stmt->execute();
         } elseif ($action==='return' || $action==='expire') {
             if (!$active) { if ($action==='expire') { $db->rollback(); return; } throw new InvalidArgumentException('No active transfer'); }

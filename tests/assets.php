@@ -18,4 +18,10 @@ assetAction($db,'transfer',2,['Temporary','2024-01-01','2024-01-02'],'2024-01-01
 checkAsset($db->query('SELECT holder FROM assets WHERE id=2')->fetch_row()[0]==='Original','Manual return');
 assetAction($db,'transfer',3,['Temporary','2024-01-01','2024-01-02'],'2024-01-01'); assetAction($db,'assign',3,['New holder'],'2024-01-01'); expireAssets($db,'2024-01-03');
 checkAsset($db->query('SELECT holder FROM assets WHERE id=3')->fetch_row()[0]==='New holder','Permanent reassignment');
-echo "Expiry boundary, extension, repeat run, manual return and reassignment passed.\n";
+$db->query("INSERT INTO assets (id,name,holder) VALUES (4,'D','Original')");
+assetAction($db,'transfer',4,['  Temporary  ','2024-01-01','2024-01-02'],'2024-01-01');
+checkAsset($db->query('SELECT holder FROM assets WHERE id=4')->fetch_row()[0]==='Temporary','Trimmed transfer holder');
+try { assetAction($db,'extend',4,['2024-01-05'],'2024-01-10'); throw new RuntimeException('Past extension accepted'); } catch (InvalidArgumentException $expected) {}
+assetAction($db,'assign',4,[' New holder '],'2024-01-10');
+checkAsset($db->query('SELECT holder FROM assets WHERE id=4')->fetch_row()[0]==='New holder','Trimmed assigned holder');
+echo "Expiry boundary, extension, repeat run, manual return, reassignment, trimmed holders and past extension passed.\n";
