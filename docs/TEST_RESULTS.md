@@ -13,3 +13,5 @@ T1: php tests/run.php passed isolated temporary-table tests for invalid filters 
 T2: local tests passed authentication failure, duplicate delivery, conflicting key, timeout after remote commit followed by successful retry, and malformed response followed by successful retry. The first test shell returned exit code 1 despite printing passing checks; the individual checks and follow-up malformed test completed as recorded. The initial PowerShell secret generation failed and was corrected. Synthetic integration records remain in the dedicated databases.
 
 T3: php tests/reconcile.php passed isolated temporary-table checks for matching, duplicate imports and entries, missing references, amount and currency mismatch, ambiguous deposits, invalid CSV rollback, and repeat run audit counts.
+
+T4: php tests/assets.php passed temporary-table tests for expiry boundary, extension, repeated job, manual return and permanent reassignment.

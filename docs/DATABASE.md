@@ -5,3 +5,5 @@ Setup creates the dedicated databases portfolio_ops_demo and portfolio_ops_remot
 Sync uses local sync_records and sync_attempts plus remote received_records. A due attempt is claimed with a two-minute lease, recorded before HTTP, and finalized transactionally; five attempts maximum. No database transaction remains open during HTTP. A crash can leave an in_progress audit entry; a subsequent due run retries and eventually marks exhausted records failed.
 
 Reconciliation tables: deposits, bank_imports, bank_entries and reconciliation_audit. Import identity is the file SHA-256. References are uppercase with spaces and hyphens removed. Unique deposit_id prevents reuse of a verified deposit. CLI import and reconciliation share a named database lock. Imports validate transactionally and enforce disk checks.
+
+Assets use assignment_version to prevent a stale transfer from overwriting a later assignment. Asset transitions and audit records are transactional. Expiry date is inclusive in UTC.

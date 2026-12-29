@@ -13,3 +13,5 @@ T1: added report.php and public report/lookup with prepared filters, bounded pag
 T2: added sync schema, local-only authenticated simulator, CLI enqueue and bounded retry worker. Attempts are persisted before HTTP; results and local state are transactional. Test-only failures require DEMO_TEST_MODE. Initial secret generation used an unsupported PowerShell API and failed; corrected with BitConverter and generated a local secret without logging it.
 
 T3: added streamed fictional CSV import, normalized reference matching, exact currency and amount checks, review status and transactional audit. Repeat runs skip processed entries. No fuzzy verification.
+
+T4: added CLI asset transfers, version-aware expiry, manual return, reassignment, and transactional audit.
