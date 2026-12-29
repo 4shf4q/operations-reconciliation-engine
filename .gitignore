@@ -1,0 +1,9 @@
+.env
+HANDOVER.md
+01_DEVELOPMENT.md
+02_REVIEW_AND_OPTIMIZATION.md
+*.log
+*.sql.gz
+*.dump
+/generated/
+/tmp/

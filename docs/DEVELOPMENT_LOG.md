@@ -1,0 +1,9 @@
+# Development log
+
+Initial environment inspection: PHP 8.6.1 CLI, mysqli and curl present; local MariaDB 10.4.11 accessible. No database writes performed.
+
+Added config.php, public/index.php and tests/run.php. The config restricts database connections to the two named demo databases. Setup and schema are not yet implemented.
+
+Added draft schema, database creation script and synthetic seed script. These are not ready to run: schema application and resource limits require completion. Verified both database names were absent; no database writes.
+
+T0: applied bin/schema.sql through bin/setup.php to the two newly created dedicated databases. php bin/seed.php inserted 10 branches, 14,000 customers and 10,000 collections; data is deterministic. Existing data is never reset. Seed checks database-drive free space after each batch.

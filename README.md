@@ -1,0 +1,7 @@
+# Operations & Reconciliation Engine
+
+An AI-assisted independent portfolio project using synthetic data. It is not historical production code.
+
+Requirements: PHP 8.x with mysqli and curl, local MySQL or MariaDB. Copy .env.example to .env and configure local credentials. Database setup creates only portfolio_ops_demo and portfolio_ops_remote_demo and refuses existing databases; do not use it to reset data.
+
+Run `php bin/setup.php`, then `php bin/seed.php` for 10,000 collections and 14,000 customers. The seed refuses nonempty tables. If interrupted, inspect existing data manually; it does not reset partial data. Run `php tests/run.php` and `php -S 127.0.0.1:8000 -t public` for the current basic page. Features remain under development; see TASKS.md.
