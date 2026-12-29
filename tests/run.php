@@ -5,10 +5,14 @@ if (PHP_SAPI !== 'cli') { exit(1); }
 require dirname(__DIR__) . '/report.php';
 function check(bool $condition, string $message): void { if (!$condition) { throw new RuntimeException($message); } }
 check(date_default_timezone_get() === 'UTC', 'Timezone');
-foreach ([['from'=>'2024-02-30'], ['from'=>'2024-02-02','to'=>'2024-01-01'], ['status'=>"posted' OR 1=1 --"], ['method'=>[]]] as $bad) {
+foreach ([['from'=>'2024-02-30'], ['from'=>"2024-01-01\0"], ['from'=>'2024-02-02','to'=>'2024-01-01'], ['status'=>"posted' OR 1=1 --"], ['method'=>[]]] as $bad) {
     try { reportFilters($bad); throw new RuntimeException('Invalid filter accepted'); } catch (InvalidArgumentException $expected) {}
 }
 $db = database(config(), 'portfolio_ops_demo');
+$db->query("CREATE TEMPORARY TABLE strict_check (name VARCHAR(5))");
+foreach (["\xFF", "too long"] as $bad) {
+    try { $stmt = $db->prepare("INSERT INTO strict_check VALUES (?)"); $stmt->bind_param("s", $bad); $stmt->execute(); throw new RuntimeException("Invalid text accepted"); } catch (mysqli_sql_exception $expected) {}
+}
 $db->query('CREATE TEMPORARY TABLE branches (id INT PRIMARY KEY, name VARCHAR(100))');
 $db->query('CREATE TEMPORARY TABLE customers (id INT PRIMARY KEY, name VARCHAR(100))');
 $db->query('CREATE TEMPORARY TABLE collections (id INT PRIMARY KEY, branch_id INT, customer_id INT, business_date DATE, status VARCHAR(20), method VARCHAR(20), amount DECIMAL(12,2))');

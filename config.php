@@ -28,5 +28,6 @@ function database(array $config, string $name): mysqli
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $db = new mysqli($config['DB_HOST'], $config['DB_USER'], $config['DB_PASSWORD'], $name, (int) $config['DB_PORT']);
     $db->set_charset('utf8mb4');
+    $db->query("SET SESSION sql_mode='STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
     return $db;
 }

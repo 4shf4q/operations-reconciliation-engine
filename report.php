@@ -8,7 +8,7 @@ function reportFilters(array $input): array
     $filters = [];
     foreach (['from', 'to'] as $key) {
         $value = $input[$key] ?? '';
-        if (!is_string($value)) { throw new InvalidArgumentException('Invalid date.'); }
+        if (!is_string($value) || ($value !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $value))) { throw new InvalidArgumentException('Invalid date.'); }
         if ($value !== '') {
             $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
             if (!$date || $date->format('Y-m-d') !== $value) { throw new InvalidArgumentException('Invalid date.'); }
