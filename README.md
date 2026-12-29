@@ -9,3 +9,5 @@ Run `php bin/setup.php`, then `php bin/seed.php` for 10,000 collections and 14,0
 The home page provides filtered collection totals and paginated results, CSV export, and customer prefix lookup.
 
 Synchronization: configure a random local API_SECRET of at least 32 characters in .env, run `php bin/sync-schema.php`, start `php -S 127.0.0.1:18880 -t public`, then queue with `php bin/sync.php enqueue REF KEY PAYLOAD` and send due records with `php bin/sync.php run`. Schedule the worker externally if desired. Run `php tests/sync.php` while the local server is running. Tests create synthetic records which remain in the demo databases.
+
+Reconciliation: run `php bin/reconcile-schema.php`, add a fictional deposit using `php bin/reconcile.php deposit REF USD 10.00`, import a CSV using `php bin/reconcile.php import path/to/file.csv`, then run `php bin/reconcile.php run`. CSV columns are `date,reference,currency,amount`; dates use YYYY-MM-DD and amounts have two decimal places. Only exact unique reference, currency and amount matches are verified. Unmatched or ambiguous entries become review items. Run `php tests/reconcile.php` for isolated tests.
