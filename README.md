@@ -15,3 +15,5 @@ Reconciliation: run `php bin/reconcile-schema.php`, add a fictional deposit usin
 Assets: run php bin/asset-schema.php and php bin/assets.php for CLI usage. Transfers start on the current UTC date; expiry is inclusive, so the expiry job restores the holder on the next UTC day. Permanent reassignment supersedes an active transfer. Run php tests/assets.php for isolated checks.
 
 Inventory: run php bin/inventory-schema.php, add synthetic items with php bin/inventory.php add NAME STATUS, and run php bin/inventory.php snapshot. The first run in each UTC month captures the current counts at that run time, not a reconstructed month-start state. Repeated runs leave it unchanged. Use php bin/inventory.php report to see counts.
+
+For the optional local benchmark dataset, php bin/benchmark-seed.php appends to the original seed only when exactly 10,000 rows exist, up to 100,000 total; partial runs require inspection and are not automatically reset. Run php bin/benchmark.php for warm query measurements.

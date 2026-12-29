@@ -17,3 +17,5 @@ T3: added streamed fictional CSV import, normalized reference matching, exact cu
 T4: added CLI asset transfers, version-aware expiry, manual return, reassignment, and transactional audit.
 
 T5: added current-state monthly inventory snapshots, immutable repeats and CLI report; documented late-capture semantics.
+
+T6: added bounded benchmark seed and benchmark scripts plus automated synchronization recovery tests. Measured warm SQL and HTTP timings and project/database file sizes. Cold cache was not forced on the shared local server.

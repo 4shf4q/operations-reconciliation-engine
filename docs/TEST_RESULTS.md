@@ -17,3 +17,5 @@ T3: php tests/reconcile.php passed isolated temporary-table checks for matching,
 T4: php tests/assets.php passed temporary-table tests for expiry boundary, extension, repeated job, manual return and permanent reassignment.
 
 T5: php tests/inventory.php passed isolated checks for UTC month boundaries, immutable same-month repeat and new-month counts.
+
+T6: 100,000-row dataset generated successfully with free-space checks; php bin/benchmark.php completed. Automated php tests/sync.php and php tests/sync-worker.php both completed with exit 0 against a local test-mode server, including timeout after commit and malformed response recovery. See docs/BASELINE_BENCHMARKS.md for measurements and cold-cache limitation.
