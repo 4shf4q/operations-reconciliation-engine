@@ -4,12 +4,12 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { exit(1); }
 require dirname(__DIR__) . '/config.php';
 function checkWorker(bool $ok,string $message): void { if (!$ok) { throw new RuntimeException($message); } }
-function worker(): void {
-    $command=escapeshellarg(PHP_BINARY).' '.escapeshellarg(dirname(__DIR__).'/bin/sync.php').' run';
+function worker(string $arguments='run'): void {
+    $command=escapeshellarg(PHP_BINARY).' '.escapeshellarg(dirname(__DIR__).'/bin/sync.php').' '.$arguments;
     passthru($command,$code); checkWorker($code===0,'Worker exited nonzero');
 }
 $db=database(config(),'portfolio_ops_demo');
-foreach (['timeout','malformed'] as $failure) {
+foreach (['timeout','malformed','unauthorized'] as $failure) {
     $suffix=bin2hex(random_bytes(8)); $ref='worker_'.$suffix; $key='workerkey_'.$suffix; $payload='synthetic';
     $stmt=$db->prepare('INSERT INTO sync_records (external_ref,idempotency_key,payload,created_at) VALUES (?,?,?,UTC_TIMESTAMP())'); $stmt->bind_param('sss',$ref,$key,$payload); $stmt->execute(); $id=$db->insert_id;
     putenv('DEMO_TEST_MODE=1'); putenv('SYNC_TEST_FAILURE='.$failure); worker(); putenv('SYNC_TEST_FAILURE');
@@ -20,4 +20,11 @@ foreach (['timeout','malformed'] as $failure) {
     $stmt=$db->prepare('SELECT status,attempts,remote_id FROM sync_records WHERE id=?'); $stmt->bind_param('i',$id); $stmt->execute(); $row=$stmt->get_result()->fetch_assoc();
     checkWorker($row['status']==='synced' && (int)$row['attempts']===2 && (int)$row['remote_id']>0,$failure.' recovery');
 }
-echo "Timeout after commit and malformed response recovery passed.\n";
+function syncState(mysqli $db,int $id): array { return $db->query("SELECT status,attempts FROM sync_records WHERE id=$id")->fetch_row(); }
+$ref='requeue_'.bin2hex(random_bytes(8)); $payload=str_repeat("\x01",4000);
+$stmt=$db->prepare('INSERT INTO sync_records (external_ref,idempotency_key,payload,created_at) VALUES (?,?,?,UTC_TIMESTAMP())'); $stmt->bind_param('sss',$ref,$ref,$payload); $stmt->execute(); $id=$db->insert_id;
+worker(); checkWorker(syncState($db,$id)==['failed',1],'Invalid request must not be retried');
+$db->query("UPDATE sync_records SET payload='synthetic' WHERE id=$id");
+worker("requeue $ref"); checkWorker(syncState($db,$id)==['pending',0],'Requeue');
+worker(); checkWorker(syncState($db,$id)==['synced',1],'Requeued record synchronizes');
+echo "Timeout after commit, malformed response, wrong secret, invalid request and requeue passed.\n";
