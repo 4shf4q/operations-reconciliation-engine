@@ -21,3 +21,5 @@ T5: added current-state monthly inventory snapshots, immutable repeats and CLI r
 T6: added bounded benchmark seed and benchmark scripts plus automated synchronization recovery tests. Measured warm SQL and HTTP timings and project/database file sizes. Cold cache was not forced on the shared local server.
 
 Baseline tag check initially reported an existing tag due to a PowerShell null-versus-empty comparison. A subsequent explicit tag count was zero; no existing tag was moved.
+
+Review phase (Claude Code): reproduced the baseline, recorded findings in CODE_REVIEW.md before changing code, then fixed F1-F10 in separate commits. Changed config.php, report.php, assets.php, public/index.php, bin/sync.php, bin/benchmark.php and the tests; added two .htaccess files. bin/benchmark.php now takes its EXPLAIN from the report query itself, so the two cannot drift apart. A covering index was tested on a temporary table and rejected because it was slower.

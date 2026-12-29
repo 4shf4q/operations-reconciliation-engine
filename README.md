@@ -4,11 +4,13 @@ An AI-assisted independent portfolio project using synthetic data. It is not his
 
 Requirements: PHP 8.x with mysqli and curl, local MySQL or MariaDB. Copy .env.example to .env and configure local credentials. Database setup creates only portfolio_ops_demo and portfolio_ops_remote_demo and refuses existing databases; do not use it to reset data.
 
-Run `php bin/setup.php`, then `php bin/seed.php` for 10,000 collections and 14,000 customers. The seed refuses nonempty tables. If interrupted, inspect existing data manually; it does not reset partial data. Run `php tests/run.php` and `php -S 127.0.0.1:8000 -t public` for the current basic page. Features remain under development; see TASKS.md.
+Run `php bin/setup.php`, then `php bin/seed.php` for 10,000 collections and 14,000 customers. The seed refuses nonempty tables. If interrupted, inspect existing data manually; it does not reset partial data. Run `php tests/run.php` and `php -S 127.0.0.1:8000 -t public` for the report page. Task status is in TASKS.md.
+
+Serve only the public directory. If the project sits inside an Apache document root, the included .htaccess files block everything except public/, provided AllowOverride permits them. Other web servers need an equivalent rule.
 
 The home page provides filtered collection totals and paginated results, CSV export, and customer prefix lookup.
 
-Synchronization: configure a random local API_SECRET of at least 32 characters in .env, run `php bin/sync-schema.php`, start `php -S 127.0.0.1:18880 -t public`, then queue with `php bin/sync.php enqueue REF KEY PAYLOAD` and send due records with `php bin/sync.php run`. Schedule the worker externally if desired. Run `php tests/sync.php` while the local server is running. Tests create synthetic records which remain in the demo databases.
+Synchronization: configure a random local API_SECRET of at least 32 characters in .env, run `php bin/sync-schema.php`, start `php -S 127.0.0.1:18880 -t public`, then queue with `php bin/sync.php enqueue REF KEY PAYLOAD` and send due records with `php bin/sync.php run`. After fixing the cause of a failure, `php bin/sync.php requeue REF` makes a failed record due again. Schedule the worker externally if desired. Run `php tests/sync.php` while the local server is running. `php tests/sync-worker.php` needs the server started with the environment variable DEMO_TEST_MODE=1 and processes every due record. Tests create synthetic records which remain in the demo databases.
 
 Reconciliation: run `php bin/reconcile-schema.php`, add a fictional deposit using `php bin/reconcile.php deposit REF USD 10.00`, import a CSV using `php bin/reconcile.php import path/to/file.csv`, then run `php bin/reconcile.php run`. CSV columns are `date,reference,currency,amount`; dates use YYYY-MM-DD and amounts have two decimal places. Only exact unique reference, currency and amount matches are verified. Unmatched or ambiguous entries become review items. Run `php tests/reconcile.php` for isolated tests.
 
@@ -16,4 +18,4 @@ Assets: run php bin/asset-schema.php and php bin/assets.php for CLI usage. Trans
 
 Inventory: run php bin/inventory-schema.php, add synthetic items with php bin/inventory.php add NAME STATUS, and run php bin/inventory.php snapshot. The first run in each UTC month captures the current counts at that run time, not a reconstructed month-start state. Repeated runs leave it unchanged. Use php bin/inventory.php report to see counts.
 
-For the optional local benchmark dataset, php bin/benchmark-seed.php appends to the original seed only when exactly 10,000 rows exist, up to 100,000 total; partial runs require inspection and are not automatically reset. Run php bin/benchmark.php for warm query measurements.
+For the optional local benchmark dataset, php bin/benchmark-seed.php appends to the original seed only when exactly 10,000 rows exist, up to 100,000 total; partial runs require inspection and are not automatically reset. Run php bin/benchmark.php for warm query measurements. Results: docs/FINAL_BENCHMARKS.md. Review findings and fixes: docs/CODE_REVIEW.md and docs/OPTIMIZATION_REPORT.md.

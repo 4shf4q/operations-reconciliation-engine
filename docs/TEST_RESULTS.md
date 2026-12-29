@@ -19,3 +19,9 @@ T4: php tests/assets.php passed temporary-table tests for expiry boundary, exten
 T5: php tests/inventory.php passed isolated checks for UTC month boundaries, immutable same-month repeat and new-month counts.
 
 T6: 100,000-row dataset generated successfully with free-space checks; php bin/benchmark.php completed. Automated php tests/sync.php and php tests/sync-worker.php both completed with exit 0 against a local test-mode server, including timeout after commit and malformed response recovery. See docs/BASELINE_BENCHMARKS.md for measurements and cold-cache limitation.
+
+Review phase, 2026-12-30, code at commit 26a7493: PHP lint passed for all files. tests/run.php, reconcile.php, assets.php, inventory.php, sync.php and sync-worker.php all exited 0. HTTP smoke checks: report 200, NUL byte in date 400, invalid status 400, lookup 200, GET on remote.php 405. Through Apache: .env, .git/HEAD and tests/run.php 403, public/index.php 200.
+
+sync-worker.php first failed because the servers already listening on ports 18880 and 18881 were not in test mode. It passed from an export of the same commit, with only the port changed to 18895 and a server started with DEMO_TEST_MODE=1.
+
+Two workers started together on 12 records made exactly 12 attempts. Skipped, not passed: truly parallel remote inserts, concurrent inventory snapshots, cold-cache benchmark, access to Apache from another machine.

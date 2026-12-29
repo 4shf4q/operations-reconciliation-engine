@@ -3,3 +3,5 @@
 Codex performed environment inspection and began the project bootstrap. Human contribution has not been verified.
 
 Codex implemented T0-T6, generated synthetic fixtures, ran recorded tests and benchmark observations, and authored project documentation. Owner professional claims and human contribution remain unverified.
+
+Claude Code performed the independent review, wrote the corrections and regression tests for F1-F10, ran the comparison benchmarks and wrote CODE_REVIEW.md, OPTIMIZATION_REPORT.md and FINAL_BENCHMARKS.md. These are AI-assisted changes. The owner has not yet reviewed or confirmed them.

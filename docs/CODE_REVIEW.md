@@ -112,3 +112,17 @@ Environment: Windows, PHP 8.6.1 CLI, MariaDB 10.4.11 (16 MB InnoDB buffer pool, 
 - **Secrets**: no secret in tracked files or Git history, only the placeholder in `.env.example`.
 
 The review left synthetic records in the demo databases (references `review_probe1`, `conc_*`, `auth_*`, `big_*`).
+
+## Follow-up status (appended after the fixes)
+
+| Finding | Status | Commit |
+|---|---|---|
+| F1 | Fixed | `819f268` |
+| F2 | Fixed | `313cecc` |
+| F3, F4 | Fixed | `26a7493` |
+| F5, F6 | Fixed | `3816afe` |
+| F7, F8 | Fixed | `8cb8bc4` |
+| F9 | Fixed | `f15a3a6` |
+| F10 | Fixed | documentation commit that adds this section |
+
+The improvement opportunities and unverified hypotheses above remain open. The failed `auth_*` records from the review were recovered with the new `requeue` command. `big_*` stays failed on purpose, because its payload exceeds the remote limit.
