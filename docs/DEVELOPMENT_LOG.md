@@ -47,3 +47,5 @@ Phase E E2/E3: added tracked bounded CLI sync and bank matching, selected-import
 Phase E E10: restricted lookup endpoint to loopback and validated UTF-8 after reproducing non-loopback access in a CLI harness.
 
 Phase E: limited browser matching to 100 while retaining 3,000 for CLI. Sync processes at most 100 records total, counting expired exhausted attempts as well as new claims.
+
+Phase E final: recorded verification and limitations. A credential-scan variable collided with PowerShell's automatic variable and a commit command had a variable-colon parser error; both were corrected and rerun without printing secrets. No reset, new database, remote or push.
