@@ -44,3 +44,7 @@ E08, medium: information_schema reports utf8mb4_unicode_ci for remote received_r
 ## E05/E08 follow-up
 
 Migration 004 and auth.php add a transactional shared five-attempt, one-minute login throttle. php tests/auth.php passed lockout and recovery using a temporary table; php tests/ui.php passed existing login/session/CSRF checks. Migration 005 changed only idempotency key collations in both demo databases; php tests/sync.php passed authentication, duplicate, conflict and distinct-case keys against the local simulator. Both migrations reran as already applied. Local read screens remain intentionally accessible without sign-in.
+
+## Confirmed stale-worker update vulnerability (before fix)
+
+E09, high: bin/sync.php claims a record but final UPDATE statements identify it only by id. A controlled single-process SQL interleaving on one retained synthetic fixture simulated an expired first lease, second claim, second success, then late first failure; final state became failed with remote_id 123 and attempts 2. This reproduces the SQL overwrite, not a real timed multi-process HTTP race. Plan: bind finalization to the exact claimed attempt generation under transaction, reject stale finalizations and test an actual concurrent process interleaving.
