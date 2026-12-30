@@ -29,3 +29,5 @@ Phase E: Codex implemented and tested job tracking, action actor audits, import-
 Phase E: Codex reproduced and fixed the lookup local-access gap and ran simulated-address and loopback HTTP tests.
 
 Phase E: Codex completed the documented backend changes, tests and review evidence. Claude Code is the next independent visual-polish agent; owner contribution and publication approval remain unverified.
+
+Phase F: Claude Code reviewed the screens in headless Chrome, polished them, took the screenshots and rewrote the README. Owner review remains pending.

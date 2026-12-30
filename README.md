@@ -1,39 +1,128 @@
 # Operations & Reconciliation Engine
 
-An AI-assisted independent portfolio project using synthetic data. It is not historical production code.
+A small operations back office in plain PHP and MySQL: collection reporting, API synchronization, bank reconciliation, asset assignments and inventory snapshots.
 
-Requirements: PHP 8.1 or later with mysqli, curl and mbstring, local MySQL or MariaDB. Copy .env.example to .env and configure local credentials. Database setup creates only portfolio_ops_demo and portfolio_ops_remote_demo and refuses existing databases; do not use it to reset data.
+This is an independent portfolio project, built with AI assistance (Codex and Claude Code) and synthetic data only. It is not production code. [How AI was used](docs/AI_DEVELOPMENT_LOG.md)
 
-Run `php bin/setup.php`, then `php bin/seed.php` for 10,000 collections and 14,000 customers. The seed refuses nonempty tables. If interrupted, inspect existing data manually; it does not reset partial data. Run `php tests/run.php` and `php -S 127.0.0.1:8000 -t public` for the report page. Task status is in TASKS.md.
+![Overview screen with key figures and collections by month](docs/screenshots/overview-1440.png)
 
-Serve only the public directory. If the project sits inside an Apache document root, the included .htaccess files block everything except public/, provided AllowOverride permits them. Other web servers need an equivalent rule.
+## Features
 
-Screens: overview, collections with CSV export and customer lookup, customers, API synchronization, bank reconciliation, assets, inventory, scheduled jobs, system health and technical evidence. The interface is plain PHP with local CSS, JavaScript and SVG; it loads nothing from other servers. See docs/UI_AUDIT.md for routes, screenshots and deferred controls.
+| Module | What it does |
+|---|---|
+| Collections | Filters 100,000 rows by date, status and method, with exact totals and a streamed CSV export |
+| Synchronization | Sends records to a simulated second system with idempotency keys, up to five attempts and requeue |
+| Bank reconciliation | Imports a CSV and verifies only exact, unique matches. A person decides the rest, with a recorded reason |
+| Assets | Lends, extends, returns and reassigns assets, with an audit history |
+| Inventory | Compares current counts with monthly snapshots that never change |
+| Jobs | Runs small jobs from the browser or command line and records each result |
 
-![Overview screen](docs/screenshots/overview-1440.png)
+The interface uses local CSS, JavaScript and SVG and loads nothing from other servers. Reading needs no sign-in, but only this computer can connect. Every change needs a sign-in and a form token.
 
-For a small synthetic data set in the bank, asset and inventory screens, run `php bin/demo-seed.php` after the module schema commands below. It refuses to run if those tables already contain data.
+| Collections | Synchronization |
+|---|---|
+| ![Collections report with filters](docs/screenshots/collections-1440.png) | ![Synchronization queue](docs/screenshots/synchronization-1440.png) |
 
-Reading needs no sign-in, and only this computer is allowed. To enable the browser actions (queue or requeue a record, import a bank CSV, run matching), run `php bin/create-login.php NAME` and add the two printed lines to .env.
+| Bank reconciliation | Assets |
+|---|---|
+| ![Bank rows that need a decision, with reasons](docs/screenshots/reconciliation-1440.png) | ![Assets with temporary and overdue assignments](docs/screenshots/assets-1440.png) |
 
-Synchronization: configure a random local API_SECRET of at least 32 characters in .env, run `php bin/sync-schema.php`, start `php -S 127.0.0.1:18880 -t public`, then queue with `php bin/sync.php enqueue REF KEY PAYLOAD` and send due records with `php bin/sync.php run`. After fixing the cause of a failure, `php bin/sync.php requeue REF` makes a failed record due again. Schedule the worker externally if desired. Run `php tests/sync.php` while the local server is running. `php tests/sync-worker.php` needs the server started with the environment variable DEMO_TEST_MODE=1 and processes every due record. Tests create synthetic records which remain in the demo databases. `php tests/ui.php` starts its own temporary server, tests all screens and actions, and removes the rows it adds. It also processes any pending bank rows, so do not run it while the sync worker is running.
+| Inventory | Overview on a phone |
+|---|---|
+| ![Inventory counts and snapshots](docs/screenshots/inventory-1440.png) | <img src="docs/screenshots/overview-390.png" alt="Overview at 390 pixels" width="260"> |
 
-Reconciliation: run `php bin/reconcile-schema.php`, add a fictional deposit using `php bin/reconcile.php deposit REF USD 10.00`, import a CSV using `php bin/reconcile.php import path/to/file.csv`, then run `php bin/reconcile.php run`. CSV columns are `date,reference,currency,amount`; dates use YYYY-MM-DD and amounts have two decimal places. Only exact unique reference, currency and amount matches are verified. Unmatched or ambiguous entries become review items. Run `php tests/reconcile.php` for isolated tests.
+These are screenshots of the running demo. References such as `worker_...` are records left by the automated tests.
 
-Assets: run php bin/asset-schema.php and php bin/assets.php for CLI usage. Transfers start on the current UTC date; expiry is inclusive, so the expiry job restores the holder on the next UTC day. Permanent reassignment supersedes an active transfer. Run php tests/assets.php for isolated checks.
+## Architecture
 
-Inventory: run php bin/inventory-schema.php, add synthetic items with php bin/inventory.php add NAME STATUS, and run php bin/inventory.php snapshot. The first run in each UTC month captures the current counts at that run time, not a reconstructed month-start state. Repeated runs leave it unchanged. Use php bin/inventory.php report to see counts.
+```mermaid
+flowchart LR
+    Browser --> Screens["Screens<br>public/"]
+    CLI["Commands<br>bin/"] --> Modules
+    Screens --> Modules["Module functions<br>report, sync, reconcile,<br>assets, inventory, jobs"]
+    Modules --> A[("System A<br>portfolio_ops_demo")]
+    CLI -->|"HTTP with a shared secret and an idempotency key"| API["Simulated System B API<br>public/remote.php"]
+    API --> B[("System B<br>portfolio_ops_remote_demo")]
+```
 
-For the optional local benchmark dataset, php bin/benchmark-seed.php appends to the original seed only when exactly 10,000 rows exist, up to 100,000 total; partial runs require inspection and are not automatically reset. Run php bin/benchmark.php for warm query measurements. Results: docs/FINAL_BENCHMARKS.md. Review findings and fixes: docs/CODE_REVIEW.md and docs/OPTIMIZATION_REPORT.md.
+The screens and commands share the same functions, so the rules exist once. Synchronization runs only from the command line because it can take minutes.
 
-CSV export prefixes spreadsheet-formula-like text with an apostrophe while leaving numeric amount fields unchanged. If streaming fails after a download begins, the server logs a sanitized error; already-sent bytes cannot be recalled.
+## Setup
 
-After the existing module schema commands, run php bin/migrate.php to apply versioned backend changes. Signed-in reviewers can verify an exact unique deposit, dismiss with a reason, or recheck up to 100 reviewed rows for late deposits. Both actor and reason are recorded.
+You need PHP 8.1 or later with mysqli, curl and mbstring, and a local MySQL or MariaDB server.
 
-After module schemas, php bin/migrate.php applies 002_job_history and 003_inventory_action_audit. Signed-in users can change an asset assignment and add inventory items. The jobs screen can run bounded asset expiry (100 per run) and the monthly snapshot, recording the actor, status, counts and sanitized error. Sync remains CLI-only; no scheduler is installed.
+1. Copy `.env.example` to `.env`. Set the database login and a random `API_SECRET` of at least 32 characters.
+2. Create the databases, tables and synthetic data:
 
-Sign-in is rate limited across local sessions: five failed attempts lock it for one minute. Run php bin/migrate.php after module schemas to apply login and idempotency changes.
+   ```sh
+   php bin/setup.php
+   php bin/seed.php
+   php bin/sync-schema.php
+   php bin/reconcile-schema.php
+   php bin/asset-schema.php
+   php bin/inventory-schema.php
+   php bin/migrate.php
+   php bin/demo-seed.php
+   ```
 
-Synchronization finalization checks the claimed attempt and generation so a late worker cannot replace a newer result.
+3. Run `php bin/create-login.php NAME` and put the two printed values in `.env`.
+4. Start `php -S 127.0.0.1:18880 -t public` and open <http://127.0.0.1:18880>.
 
-Run php bin/migrate.php after module schemas to apply all versioned changes. Tracked jobs now include CLI synchronization, bank matching, asset expiry and inventory snapshots. Bank matching processes at most 100 rows per browser run and 3,000 per CLI run; the browser may limit matching to one import. Sync runs process at most 100 records and remain CLI-only. Queue/requeue and imports record actor information; HTTP status is stored without response bodies.
+Setup creates only the two demo databases and refuses to touch existing ones. The seed commands refuse tables that already contain data. A complete installation from empty databases has not been retested since the later migrations were added.
+
+`seed.php` creates 10,000 collections. For the 100,000 used in the measurements, also run `php bin/benchmark-seed.php`.
+
+Serve only `public/`. Under Apache, the included `.htaccess` files block everything else if `AllowOverride` permits them. Other web servers need an equivalent rule.
+
+## Demo walkthrough
+
+1. **Overview:** point at a month in the chart, or open it as a table.
+2. **Collections:** filter by date and status, then download the CSV.
+3. **Synchronization:** sign in, queue a record, run `php bin/sync.php run` and open the record to compare both systems.
+4. **Bank reconciliation:** filter by Review. Each row says why it was not matched. Select Decide to verify it against its deposit or dismiss it with a reason.
+5. **Assets:** open an asset, lend it until a date and return it. The audit history shows who made each change.
+6. **Inventory and jobs:** capture the month twice. The second run changes nothing, and both runs appear in the job history.
+
+## Performance
+
+On 100,000 synthetic collections, the median time for the totals and first page fell from 504.9 ms to 55.6 ms after the query was changed (nine warm runs each, on a shared Windows computer). A later independent run measured 108.8 ms, so times vary with load. [Method and all results](docs/FINAL_BENCHMARKS.md)
+
+## Tests
+
+Keep the server from step 4 running for the synchronization tests.
+
+```sh
+php tests/run.php
+php tests/ui.php
+```
+
+`tests/` holds 17 scripts that cover the report, each module, sign-in, the screens, and two processes acting at once. Two need care:
+
+- `tests/ui.php` starts its own server and removes the rows it adds. It stops if bank rows are pending.
+- `tests/sync-worker.php` needs the server started with `DEMO_TEST_MODE=1` and sends every due record. Do not run it together with `tests/ui.php`.
+
+Some tests leave fictional records in the demo databases. [Results](docs/TEST_RESULTS.md)
+
+## Command reference
+
+| Command | Purpose |
+|---|---|
+| `php bin/sync.php enqueue REF KEY PAYLOAD` | Queue a record |
+| `php bin/sync.php run` | Send up to 100 due records |
+| `php bin/sync.php requeue REF` | Make a failed record due again |
+| `php bin/reconcile.php deposit REF USD 10.00` | Add a fictional deposit |
+| `php bin/reconcile.php import FILE.csv` | Import bank rows with the columns `date,reference,currency,amount` |
+| `php bin/reconcile.php run` | Match up to 3,000 pending rows |
+| `php bin/assets.php` | Transfer, extend, return, assign or expire assets |
+| `php bin/inventory.php add NAME STATUS` | Add an item |
+| `php bin/inventory.php snapshot` | Capture the current month once |
+| `php bin/jobs.php asset_expiry` | Return overdue assets and record the run |
+
+## Known limits
+
+- No scheduler is installed. Late deposits are matched only when someone runs a recheck.
+- An interrupted job stays marked as running, and a CSV download that fails midway cannot be taken back.
+- Totals read every matching row and deep pages still sort, so both slow down as data grows.
+- Only Chrome was used to check the screens. No screen reader was tested.
+
+More detail: [database](docs/DATABASE.md), [API](docs/API_DOCUMENTATION.md), [code review](docs/CODE_REVIEW.md), [optimization](docs/OPTIMIZATION_REPORT.md), [interface checks](docs/UI_AUDIT.md), [backend verification](docs/PHASE_E_VERIFICATION.md).

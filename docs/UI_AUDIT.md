@@ -68,3 +68,24 @@ The report SQL did not change, so these differences are noise plus a few millise
 | Jobs | Run history, failed and empty runs | E2: job history table |
 | CSV export | Formula-text protection, failure after the first bytes | E3 |
 | Sign-in | Attempt limit beyond a half-second delay | E3 |
+
+## Phase F polish, 2026-12-31
+
+The list of controls deferred to Phase E above is history: Phase E added them. This review covered every screen after those changes.
+
+| Screen | Problem found | Change |
+|---|---|---|
+| Reconciliation | Review form, recheck and decisions shared one long panel; the form was far from the row | Separate panels, and a Decide link on each review row that selects it in the form |
+| Reconciliation | Import had to be typed as a number; decisions showed raw words and internal row numbers | Import list, status badges and bank references |
+| Assets | The form offered actions that were not possible and showed fields they did not use | Only possible actions, and only their fields. The server still checks every rule |
+| Inventory | Two forms stood above the data | Data first, one panel per action |
+| Jobs | Raw job keys, a column that was always empty, and a table 38 px too wide at 1024 px | Plain names, a result and a duration; no overflow |
+| Health | Phase E tables were not checked | Added, including job history and sign-in limits |
+| Evidence | Limits and tests described the state before Phase E | Updated |
+| All | Weak focus color, browser-default selects, tile links with a small target | Darker focus ring, one select style, the whole tile is clickable |
+
+Checked in headless Chrome, signed in, at 1440, 1024 and 390 px: no page or table overflow, no console or policy errors, and all text has a contrast of at least 4.5:1 (computed from the rendered colors; placeholder text not included). At 1440 px every Tab stop on six views had a visible focus ring. The mobile menu, lookup states, chart tooltip and skip link worked.
+
+One browser run used the real forms with fictional values: wrong and correct sign-in, three queued records, a late deposit verified, a row dismissed, recheck, matching, an asset lent, extended and returned, a repeated snapshot and a job. The browser stopped a bad reference, a missing deposit and an unticked confirmation before sending.
+
+Not tested: other browsers, screen readers, real phones. The page checks used a fresh server with a temporary sign-in.

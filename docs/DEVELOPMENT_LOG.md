@@ -49,3 +49,5 @@ Phase E E10: restricted lookup endpoint to loopback and validated UTF-8 after re
 Phase E: limited browser matching to 100 while retaining 3,000 for CLI. Sync processes at most 100 records total, counting expired exhausted attempts as well as new claims.
 
 Phase E final: recorded verification and limitations. A credential-scan variable collided with PowerShell's automatic variable and a commit command had a variable-colon parser error; both were corrected and rerun without printing secrets. No reset, new database, remote or push.
+
+Phase F (Claude Code), from commit 18bd143: polished the screens after Phase E. Changes are limited to markup, text, CSS, one script for conditional form fields and one icon file. In queries.php only two explanation texts are shorter. Business rules, validation, sign-in, form tokens and tables are unchanged. No backend defect was found. The README was reorganized and three outdated Phase D screenshots were replaced; they remain in Git history. Details: UI_AUDIT.md.
