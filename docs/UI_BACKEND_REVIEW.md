@@ -68,3 +68,5 @@ E10, high when the server is misbound: public/lookup.php did not check REMOTE_AD
 ## E10 follow-up
 
 public/lookup.php now rejects addresses other than 127.0.0.1 and ::1 and rejects invalid UTF-8. php tests/lookup-access.php passed a simulated non-loopback rejection and local lookup; actual loopback HTTP lookup returned 200 and invalid UTF-8 returned 400. No other machine was probed.
+
+Browser bank matching was further reduced from 3,000 to 100 records to keep interactive requests bounded; CLI matching remains at 3,000. Sync's limit now includes exhausted records as well as new claims. Matching limit and worker regressions passed.

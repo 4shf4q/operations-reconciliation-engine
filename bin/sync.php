@@ -23,8 +23,9 @@ try {
     if ($jobLock===false || !flock($jobLock,LOCK_EX | LOCK_NB)) { throw new RuntimeException('Synchronization job is already running.'); }
     $job='sync'; $actor='CLI';
     $stmt=$db->prepare("INSERT INTO job_runs (job,actor,status,started_at) VALUES (?,?,'running',UTC_TIMESTAMP())"); $stmt->bind_param('ss',$job,$actor); $stmt->execute(); $jobRun=$db->insert_id; $processed=0;
-    $db->query("UPDATE sync_records SET status='failed',next_attempt_at=NULL WHERE status='pending' AND attempts >= 5 AND next_attempt_at <= UTC_TIMESTAMP()");
-    $rows = $db->query("SELECT id FROM sync_records WHERE status='pending' AND attempts < 5 AND (next_attempt_at IS NULL OR next_attempt_at <= UTC_TIMESTAMP()) ORDER BY id LIMIT 100")->fetch_all(MYSQLI_ASSOC);
+    $db->query("UPDATE sync_records SET status='failed',next_attempt_at=NULL WHERE status='pending' AND attempts >= 5 AND next_attempt_at <= UTC_TIMESTAMP() ORDER BY id LIMIT 100");
+    $processed=$db->affected_rows; $remaining=100-$processed; $rows=[];
+    if ($remaining > 0) { $rows=$db->query("SELECT id FROM sync_records WHERE status='pending' AND attempts < 5 AND (next_attempt_at IS NULL OR next_attempt_at <= UTC_TIMESTAMP()) ORDER BY id LIMIT $remaining")->fetch_all(MYSQLI_ASSOC); }
     foreach ($rows as $row) {
         $id = (int)$row['id'];
         $db->begin_transaction();

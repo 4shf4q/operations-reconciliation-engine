@@ -37,8 +37,8 @@ function matchFromForm(): string
     $db = database(config(), 'portfolio_ops_demo');
     $value=postText('import_id'); $importId=null;
     if ($value!=='') { if (!ctype_digit($value) || (int)$value<1) { throw new InvalidArgumentException('Invalid import.'); } $importId=(int)$value; }
-    $result=runDemoJob($db,'bank_matching',(string)currentUser(),$importId);
-    return countText($result['processed']) . ' bank rows processed (up to 3,000 per run).';
+    $result=runDemoJob($db,'bank_matching',(string)currentUser(),$importId,100);
+    return countText($result['processed']) . ' bank rows processed (up to 100 per browser run).';
 }
 
 function reviewFromForm(): string
@@ -115,7 +115,7 @@ page('Bank reconciliation', 'reconciliation', 'A bank row is verified only when 
             <form method="post" class="form">
                 <?php csrfField('match') ?>
                 <label>Import ID (optional)<input name="import_id" inputmode="numeric" placeholder="All imports"></label>
-                <label class="check"><input type="checkbox" name="confirm" value="yes" required>Process up to 3,000 pending rows.</label>
+                <label class="check"><input type="checkbox" name="confirm" value="yes" required>Process up to 100 pending rows.</label>
                 <div><button class="primary">Run matching</button></div>
             </form>
             <?php } ?>

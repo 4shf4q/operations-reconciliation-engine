@@ -36,4 +36,4 @@ Sign-in is rate limited across local sessions: five failed attempts lock it for 
 
 Synchronization finalization checks the claimed attempt and generation so a late worker cannot replace a newer result.
 
-Run php bin/migrate.php after module schemas to apply all versioned changes. Tracked jobs now include CLI synchronization, bank matching, asset expiry and inventory snapshots. Bank matching processes at most 3,000 rows per run; the browser may limit matching to one import. Sync runs process at most 100 records and remain CLI-only. Queue/requeue and imports record actor information; HTTP status is stored without response bodies.
+Run php bin/migrate.php after module schemas to apply all versioned changes. Tracked jobs now include CLI synchronization, bank matching, asset expiry and inventory snapshots. Bank matching processes at most 100 rows per browser run and 3,000 per CLI run; the browser may limit matching to one import. Sync runs process at most 100 records and remain CLI-only. Queue/requeue and imports record actor information; HTTP status is stored without response bodies.

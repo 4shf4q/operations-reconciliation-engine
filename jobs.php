@@ -6,8 +6,9 @@ require_once __DIR__ . '/inventory.php';
 require_once __DIR__ . '/reconcile.php';
 
 /** Run a fixed, bounded action and persist its result without logging exception messages. */
-function runDemoJob(mysqli $db, string $job, string $actor, ?int $importId = null): array
+function runDemoJob(mysqli $db, string $job, string $actor, ?int $importId = null, int $matchLimit = 3000): array
 {
+    if ($matchLimit < 1 || $matchLimit > 3000) { throw new InvalidArgumentException('Invalid job limit.'); }
     $actor=trim($actor);
     if (!in_array($job,['asset_expiry','inventory_snapshot','bank_matching'],true) || $actor==='' || mb_strlen($actor)>100 || !mb_check_encoding($actor,'UTF-8')) { throw new InvalidArgumentException('Invalid job or actor.'); }
     $lock='portfolio_ops_job_'.$job;
@@ -18,7 +19,7 @@ function runDemoJob(mysqli $db, string $job, string $actor, ?int $importId = nul
         try {
             if ($job==='asset_expiry') { $processed=expireAssets($db,gmdate('Y-m-d'),100,$actor); }
             elseif ($job==='inventory_snapshot') { $processed=snapshotInventory($db,new DateTimeImmutable('now',new DateTimeZone('UTC'))) ? 1 : 0; }
-            else { lockReconciliation($db); try { $processed=reconcileBank($db,3000,$importId); } finally { $db->query("SELECT RELEASE_LOCK('portfolio_ops_demo_reconcile')"); } }
+            else { lockReconciliation($db); try { $processed=reconcileBank($db,$matchLimit,$importId); } finally { $db->query("SELECT RELEASE_LOCK('portfolio_ops_demo_reconcile')"); } }
             $stmt=$db->prepare("UPDATE job_runs SET status='success',ended_at=UTC_TIMESTAMP(),processed=? WHERE id=?"); $stmt->bind_param('ii',$processed,$id); $stmt->execute();
             return ['id'=>$id,'processed'=>$processed];
         } catch (Throwable $e) {

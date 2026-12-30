@@ -21,3 +21,5 @@ Migration 004 adds a shared persistent login throttle. Migration 005 changes the
 A synchronization completion must match both its captured attempt count and the newest attempt ID under a row lock; stale results are marked superseded. This protects a newer claim and a reset/requeue from a late worker.
 
 Later Phase E update: migrations 006 and 007 add optional HTTP status to sync_attempts, sync_action_audit and bank_import_actors. Browser and CLI sync queue/requeue and bank imports record actors transactionally. Job history now covers CLI sync and browser/CLI matching as well as bounded asset expiry and inventory snapshots. Sync uses a local file lock, not a database lock, over HTTP. Job success means the run completed, even if individual records were scheduled for retry. Historical rows created before these migrations do not gain actors or HTTP statuses.
+
+Browser bank matching is capped at 100 rows per request; CLI matching is capped at 3,000. A sync run handles at most 100 records in total, including exhausted leases and new attempts.
