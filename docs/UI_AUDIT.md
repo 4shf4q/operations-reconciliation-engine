@@ -84,7 +84,7 @@ The list of controls deferred to Phase E above is history: Phase E added them. T
 | Evidence | Limits and tests described the state before Phase E | Updated |
 | All | Weak focus color, browser-default selects, tile links with a small target | Darker focus ring, one select style, the whole tile is clickable |
 
-Checked in headless Chrome, signed in, at 1440, 1024 and 390 px: no page or table overflow, no console or policy errors, and all text has a contrast of at least 4.5:1 (computed from the rendered colors; placeholder text not included). At 1440 px every Tab stop on six views had a visible focus ring. The mobile menu, lookup states, chart tooltip and skip link worked.
+Checked in headless Chrome, signed in, at 1440, 1024 and 390 px: no page or table overflow, no console or policy errors, and all text has a contrast of at least 4.5:1 (computed from the rendered colors; placeholder text not included). At 1440 px every Tab stop on five views (overview, collections, reconciliation, one asset, sign-in) had a visible focus ring. The mobile menu, lookup states, chart tooltip and skip link worked.
 
 One browser run used the real forms with fictional values: wrong and correct sign-in, three queued records, a late deposit verified, a row dismissed, recheck, matching, an asset lent, extended and returned, a repeated snapshot and a job. The browser stopped a bad reference, a missing deposit and an unticked confirmation before sending.
 
