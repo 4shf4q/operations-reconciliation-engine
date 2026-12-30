@@ -35,3 +35,5 @@ Phase E CSV: php tests/csv.php passed formula text, unmodified numeric amount an
 Phase E review: php bin/migrate.php applied 001_review_decisions and a second run reported already applied. php tests/review.php, php tests/review-race.php and php tests/ui.php passed. The race test retained a small fictional fixture. Existing UI test now requires no pending bank entries before starting; it is not isolated against a concurrent importer.
 
 Phase E jobs/assets/inventory: php tests/jobs.php passed isolated history, failure, repeat and lock checks. php tests/assets.php and php tests/inventory.php passed actor-audit checks. php tests/ui.php passed authenticated asset and inventory actions, actor audit and CSRF checks; snapshot job confirmation was checked without changing the current monthly snapshot. Migrations 002 and 003 applied to the dedicated demo database.
+
+Phase E security: php tests/auth.php passed persistent throttle lockout and recovery; php tests/sync.php passed duplicate/conflict and case-distinct key checks; php tests/ui.php passed login/session/CSRF and UI checks. Migrations 004/005 applied and reran successfully.

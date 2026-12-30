@@ -15,4 +15,9 @@ $data=['external_ref'=>'test_'.$suffix,'idempotency_key'=>'key_'.$suffix,'payloa
 [$status,$first]=remote($data,$config['API_SECRET']); checkSync($status===200 && isset($first['id']),'First delivery');
 [$status,$second]=remote($data,$config['API_SECRET']); checkSync($status===200 && $first===$second,'Duplicate delivery');
 $data['payload']='different'; [$status]=remote($data,$config['API_SECRET']); checkSync($status===409,'Conflicting key');
-echo "Authentication, first delivery, stable duplicate and conflicting key passed.\n";
+$caseKey='CaseKey_'.$suffix;
+[$status,$upper]=remote(['external_ref'=>'upper_'.$suffix,'idempotency_key'=>$caseKey,'payload'=>'synthetic'],$config['API_SECRET']);
+checkSync($status===200,'Uppercase key insert');
+[$status,$lower]=remote(['external_ref'=>'lower_'.$suffix,'idempotency_key'=>strtolower($caseKey),'payload'=>'synthetic'],$config['API_SECRET']);
+checkSync($status===200 && $upper['id']!==$lower['id'],'Case-sensitive idempotency keys');
+echo "Authentication, duplicate, conflict and case-sensitive keys passed.\n";

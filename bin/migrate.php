@@ -31,4 +31,23 @@ try {
         $stmt = $db->prepare('INSERT INTO schema_migrations (version,applied_at) VALUES (?,UTC_TIMESTAMP())');
         $stmt->bind_param('s', $version); $stmt->execute(); echo "Applied $version.\n";
     } else { echo "$version already applied.\n"; }
+    $version = '004_login_throttle';
+    $stmt = $db->prepare('SELECT version FROM schema_migrations WHERE version=?');
+    $stmt->bind_param('s', $version); $stmt->execute();
+    if ($stmt->get_result()->num_rows === 0) {
+        $db->query("CREATE TABLE IF NOT EXISTS login_throttle (id TINYINT UNSIGNED PRIMARY KEY, failures INT UNSIGNED NOT NULL DEFAULT 0, window_start DATETIME NOT NULL, locked_until DATETIME NULL) ENGINE=InnoDB");
+        $db->query("INSERT INTO login_throttle (id,window_start) VALUES (1,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE id=id");
+        $stmt = $db->prepare('INSERT INTO schema_migrations (version,applied_at) VALUES (?,UTC_TIMESTAMP())');
+        $stmt->bind_param('s', $version); $stmt->execute(); echo "Applied $version.\n";
+    } else { echo "$version already applied.\n"; }
+    $version = '005_case_sensitive_idempotency';
+    $stmt = $db->prepare('SELECT version FROM schema_migrations WHERE version=?');
+    $stmt->bind_param('s', $version); $stmt->execute();
+    if ($stmt->get_result()->num_rows === 0) {
+        $remote = database(config(), 'portfolio_ops_remote_demo');
+        $db->query('ALTER TABLE sync_records MODIFY idempotency_key VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL');
+        $remote->query('ALTER TABLE received_records MODIFY idempotency_key VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL');
+        $stmt = $db->prepare('INSERT INTO schema_migrations (version,applied_at) VALUES (?,UTC_TIMESTAMP())');
+        $stmt->bind_param('s', $version); $stmt->execute(); echo "Applied $version.\n";
+    } else { echo "$version already applied.\n"; }
 } catch (Throwable $e) { fwrite(STDERR, $e->getMessage() . PHP_EOL); exit(1); }

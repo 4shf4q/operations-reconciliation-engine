@@ -40,3 +40,7 @@ Added migrations 002/003, bounded asset-expiry and inventory-snapshot jobs with 
 ## Confirmed idempotency collation finding (before fix)
 
 E08, medium: information_schema reports utf8mb4_unicode_ci for remote received_records.idempotency_key. On an isolated temporary table with the same collation, inserting DemoCase followed by democase returned duplicate-key error 1062. Distinct case-sensitive idempotency keys can therefore collide. The local sync_records and remote received_records contain 44 and 54 rows respectively. Plan: change only the two idempotency key columns to a binary collation with an idempotent migration, then test case variants and duplicate/conflicting payload behavior; do not alter existing keys.
+
+## E05/E08 follow-up
+
+Migration 004 and auth.php add a transactional shared five-attempt, one-minute login throttle. php tests/auth.php passed lockout and recovery using a temporary table; php tests/ui.php passed existing login/session/CSRF checks. Migration 005 changed only idempotency key collations in both demo databases; php tests/sync.php passed authentication, duplicate, conflict and distinct-case keys against the local simulator. Both migrations reran as already applied. Local read screens remain intentionally accessible without sign-in.

@@ -34,21 +34,39 @@ function currentUser(): ?string
     return $_SESSION['user'] ?? null;
 }
 
+/** Five failed attempts lock local sign-in for one minute across sessions. */
+function authenticateDemo(mysqli $db, array $login, string $user, string $password): bool
+{
+    if (strlen($user) > 200 || strlen($password) > 1024) { throw new PageError('Invalid sign-in input.', 400); }
+    $db->begin_transaction();
+    try {
+        $row = $db->query("SELECT failures, locked_until > UTC_TIMESTAMP() AS locked, window_start < DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 MINUTE) AS expired FROM login_throttle WHERE id=1 FOR UPDATE")->fetch_assoc();
+        if (!$row) { throw new RuntimeException('Sign-in throttle is not initialized.'); }
+        if ((int)$row['locked'] === 1) { throw new PageError('Too many attempts. Try again in one minute.', 429); }
+        $passwordOk = password_verify($password, $login['hash']);
+        $valid = hash_equals($login['user'], $user) && $passwordOk;
+        if ($valid) { $db->query("UPDATE login_throttle SET failures=0,window_start=UTC_TIMESTAMP(),locked_until=NULL WHERE id=1"); }
+        else {
+            $failures = (int)$row['expired'] === 1 ? 1 : (int)$row['failures'] + 1;
+            $stmt = $db->prepare("UPDATE login_throttle SET failures=?,window_start=IF(?,UTC_TIMESTAMP(),window_start),locked_until=IF(? >= 5,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 1 MINUTE),NULL) WHERE id=1");
+            $expired=(int)$row['expired']; $stmt->bind_param('iii',$failures,$expired,$failures); $stmt->execute();
+        }
+        $db->commit();
+        return $valid;
+    } catch (Throwable $e) { $db->rollback(); throw $e; }
+}
+
 function signIn(string $user, string $password): bool
 {
     $login = demoLogin();
     if ($login === null) { throw new PageError('Sign-in is not set up.', 503); }
-    $passwordOk = password_verify($password, $login['hash']);
-    if (!hash_equals($login['user'], $user) || !$passwordOk) {
-        usleep(500000);
-        return false;
-    }
+    $db = database(config(), 'portfolio_ops_demo');
+    if (!authenticateDemo($db, $login, $user, $password)) { usleep(500000); return false; }
     session_regenerate_id(true);
     $_SESSION['user'] = $user;
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
     return true;
 }
-
 function signOut(): void
 {
     $_SESSION = [];
