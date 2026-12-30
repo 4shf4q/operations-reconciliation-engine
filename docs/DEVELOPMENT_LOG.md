@@ -29,3 +29,5 @@ Phase C: verified Claude changes and Apache access rules, reran tests and record
 Phase D (Claude Code), from commit a23caaa: added ten module screens, sign-in, a shared layout, local CSS, SVG icons and charts. Bootstrap and Chart.js were not available locally and were not downloaded. The enqueue, requeue and reconciliation lock code moved from bin/ into shared functions. Business rules, report SQL and tables are unchanged. The new CSV route first sent only the header row, because the database connection was released before the rows were read; tests/ui.php found this before the commit, and it is fixed. Commits 376fa73 to 1be831c.
 
 Phase E: inspected Phase D code and recorded initial confirmed gaps and hypotheses in docs/UI_BACKEND_REVIEW.md before implementation.
+
+Phase E E01/E02: added csv.php, tests/csv.php and changed public/collections.php to neutralize dangerous text and handle fetch/write failures. Partial downloads remain possible if a failure occurs after streaming starts.

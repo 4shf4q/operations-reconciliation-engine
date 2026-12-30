@@ -24,3 +24,7 @@ Reviewed Phase D commit 0727ebd against a23caaa before Phase E implementation ch
 ## Existing protections and review scope
 
 Browser actions are dispatched by an allowlist and require sign-in and a session CSRF token; session IDs are regenerated on sign-in. Local read screens are intentionally accessible without sign-in and remain limited to loopback by `guardRequest`; this is a demo access choice, not proof of protection on an incorrectly configured reverse proxy. Apache root deny and public allow depend on AllowOverride. Security and concurrency checks continue during Phase E; untested areas are not marked passed. No code or database writes were made before this review record.
+
+## E01/E02 follow-up
+
+Implemented csv.php text neutralization, explicit fetch/write error handling, and no error message appended after streaming starts. php tests/csv.php passed formula-trigger, ordinary text, numeric amount and simulated failed-fetch checks. Local HTTP posted export returned 50,000 rows, total 25,024,500, 3,372,331 bytes. An error after bytes are sent cannot change the earlier HTTP status or retract the partial file; sanitized error logging records it.

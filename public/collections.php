@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 require dirname(__DIR__) . '/report.php';
+require dirname(__DIR__) . '/csv.php';
 require dirname(__DIR__) . '/ui.php';
 
 const REPORT_COLUMNS = 'SELECT c.id, c.business_date, b.name AS branch, u.name AS customer, c.status, c.method, c.amount';
@@ -16,20 +17,17 @@ function exportCsv(): never
         $filters = reportFilters($_GET);
         $db = database(config(), 'portfolio_ops_demo'); // keep the connection open while rows are streamed
         $stmt = reportStatement($db, $filters, REPORT_COLUMNS);
-        $stmt->bind_result($id, $date, $branch, $customer, $status, $method, $amount);
+        $out = fopen('php://output', 'wb');
+        if ($out === false) { throw new RuntimeException('CSV output unavailable'); }
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="collections.csv"');
-        $out = fopen('php://output', 'wb');
-        fputcsv($out, ['id', 'date', 'branch', 'customer', 'status', 'method', 'amount'], ',', '"', '');
-        while ($stmt->fetch()) { fputcsv($out, [$id, $date, $branch, $customer, $status, $method, $amount], ',', '"', ''); }
-        fclose($out);
+        $streaming = true;
+        try { streamCollectionCsv($stmt, $out); } finally { fclose($out); }
     } catch (InvalidArgumentException $e) {
-        http_response_code(400);
-        echo h($e->getMessage());
+        if (empty($streaming)) { http_response_code(400); echo h($e->getMessage()); } else { logError($e); }
     } catch (Throwable $e) {
         logError($e);
-        http_response_code(500);
-        echo 'Unable to export the report.';
+        if (empty($streaming)) { http_response_code(500); echo 'Unable to export the report.'; }
     }
     exit;
 }
