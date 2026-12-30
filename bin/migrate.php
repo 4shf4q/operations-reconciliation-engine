@@ -14,4 +14,21 @@ try {
         $stmt = $db->prepare('INSERT INTO schema_migrations (version,applied_at) VALUES (?,UTC_TIMESTAMP())');
         $stmt->bind_param('s', $version); $stmt->execute(); echo "Applied $version.\n";
     } else { echo "$version already applied.\n"; }
+    $version = '002_job_history';
+    $stmt = $db->prepare('SELECT version FROM schema_migrations WHERE version=?');
+    $stmt->bind_param('s', $version); $stmt->execute();
+    if ($stmt->get_result()->num_rows === 0) {
+        $db->query("CREATE TABLE IF NOT EXISTS job_runs (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, job VARCHAR(50) NOT NULL, actor VARCHAR(100) NOT NULL, status VARCHAR(20) NOT NULL, started_at DATETIME NOT NULL, ended_at DATETIME NULL, processed INT UNSIGNED NULL, error_code VARCHAR(50) NULL, INDEX(job,started_at)) ENGINE=InnoDB");
+        $db->query("CREATE TABLE IF NOT EXISTS asset_audit_actors (asset_audit_id BIGINT UNSIGNED PRIMARY KEY, actor VARCHAR(100) NOT NULL, FOREIGN KEY(asset_audit_id) REFERENCES asset_audit(id)) ENGINE=InnoDB");
+        $stmt = $db->prepare('INSERT INTO schema_migrations (version,applied_at) VALUES (?,UTC_TIMESTAMP())');
+        $stmt->bind_param('s', $version); $stmt->execute(); echo "Applied $version.\n";
+    } else { echo "$version already applied.\n"; }
+    $version = '003_inventory_action_audit';
+    $stmt = $db->prepare('SELECT version FROM schema_migrations WHERE version=?');
+    $stmt->bind_param('s', $version); $stmt->execute();
+    if ($stmt->get_result()->num_rows === 0) {
+        $db->query("CREATE TABLE IF NOT EXISTS inventory_action_audit (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, item_id BIGINT UNSIGNED NOT NULL, actor VARCHAR(100) NOT NULL, action VARCHAR(30) NOT NULL, created_at DATETIME NOT NULL, FOREIGN KEY(item_id) REFERENCES inventory_items(id)) ENGINE=InnoDB");
+        $stmt = $db->prepare('INSERT INTO schema_migrations (version,applied_at) VALUES (?,UTC_TIMESTAMP())');
+        $stmt->bind_param('s', $version); $stmt->execute(); echo "Applied $version.\n";
+    } else { echo "$version already applied.\n"; }
 } catch (Throwable $e) { fwrite(STDERR, $e->getMessage() . PHP_EOL); exit(1); }

@@ -51,7 +51,7 @@ function sessionId(): string
 $password = bin2hex(random_bytes(12)); $reference = 'uitest_' . bin2hex(random_bytes(6)); $bankReference = strtoupper(bin2hex(random_bytes(6)));
 $db = database(config(), 'portfolio_ops_demo');
 if ((int) $db->query("SELECT COUNT(*) FROM bank_entries WHERE status='pending'")->fetch_row()[0] !== 0) { throw new RuntimeException('UI test requires no pre-existing pending bank rows.'); }
-$depositId = null; $csv = tempnam(sys_get_temp_dir(), 'ops_ui_');
+$depositId = null; $assetId = null; $inventoryId = null; $csv = tempnam(sys_get_temp_dir(), 'ops_ui_');
 [$server, $base, $log] = startServer($password); $browser = curl_init();
 $hashes = [];
 $upload = function (string $content) use ($csv, &$hashes): string {
@@ -127,6 +127,20 @@ try {
     checkUi(str_contains(act('reconciliation.php', ['action'=>'review','entry_id'=>$entry,'decision'=>'verify','deposit_id'=>$depositId,'reason'=>'Exact test']), 'Review decision recorded'), 'Review decision');
     checkUi(selectRows($db, 'SELECT COUNT(*) AS n FROM bank_review_decisions WHERE bank_entry_id=? AND actor=?', [$entry,'tester'])[0]['n'] == 1, 'Review audit actor');
     checkUi(str_contains(act('reconciliation.php', ['action'=>'review','entry_id'=>$entry,'decision'=>'verify','deposit_id'=>$depositId,'reason'=>'Repeat']), 'no longer awaiting review'), 'Duplicate review rejected');
+    // Asset and inventory actions require a valid signed-in session and CSRF token.
+    $assetName='UI asset '.bin2hex(random_bytes(6));
+    $stmt=$db->prepare("INSERT INTO assets (name,holder) VALUES (?,'Original')"); $stmt->bind_param('s',$assetName); $stmt->execute(); $assetId=$db->insert_id;
+    $assetPath="assets.php?id=$assetId";
+    checkUi(request($assetPath,['action'=>'asset-action','asset_id'=>$assetId,'operation'=>'assign','holder'=>'Test'])['status']===403,'Asset CSRF');
+    checkUi(str_contains(act($assetPath,['action'=>'asset-action','asset_id'=>$assetId,'operation'=>'assign','holder'=>' Test holder ']),'Asset action recorded'),'Asset assignment');
+    checkUi(selectRows($db,'SELECT x.actor FROM asset_audit a JOIN asset_audit_actors x ON x.asset_audit_id=a.id WHERE a.asset_id=?',[$assetId])[0]['actor']==='tester','Asset actor');
+    $inventoryName='UI item '.bin2hex(random_bytes(6));
+    checkUi(request('inventory.php',['action'=>'add','name'=>$inventoryName,'status'=>'repair'])['status']===403,'Inventory CSRF');
+    checkUi(str_contains(act('inventory.php',['action'=>'add','name'=>$inventoryName,'status'=>'repair']),'Inventory item added'),'Inventory add');
+    $inventoryId=(int)selectRows($db,'SELECT id FROM inventory_items WHERE name=?',[$inventoryName])[0]['id'];
+    checkUi(selectRows($db,'SELECT actor FROM inventory_action_audit WHERE item_id=?',[$inventoryId])[0]['actor']==='tester','Inventory actor');
+    checkUi(str_contains(act('jobs.php',['action'=>'run','job'=>'inventory_snapshot']),'Tick the confirmation box'),'Job confirmation');
+    checkUi(request('jobs.php',['action'=>'run','job'=>'inventory_snapshot'])['status']===403,'Job CSRF');
     // Signing out
     request('logout.php'); checkUi(str_contains(request('index.php')['body'], 'Signed in as'), 'GET does not sign out');
     checkUi(request('logout.php', ['csrf' => token('index.php'), 'action' => 'logout'])['status'] === 303, 'Sign out');
@@ -141,5 +155,7 @@ try {
             foreach (['DELETE d FROM bank_review_decisions d JOIN bank_entries e ON e.id=d.bank_entry_id WHERE e.import_id=?', 'DELETE a FROM reconciliation_audit a JOIN bank_entries e ON e.id=a.bank_entry_id WHERE e.import_id=?', 'DELETE FROM bank_entries WHERE import_id=?', 'DELETE FROM bank_imports WHERE id=?'] as $sql) { $stmt = $db->prepare($sql); $stmt->bind_param('i', $import['id']); $stmt->execute(); }
         }
     }
+    if ($assetId !== null) { $stmt=$db->prepare('DELETE x FROM asset_audit_actors x JOIN asset_audit a ON a.id=x.asset_audit_id WHERE a.asset_id=?'); $stmt->bind_param('i',$assetId); $stmt->execute(); $stmt=$db->prepare('DELETE FROM asset_audit WHERE asset_id=?'); $stmt->bind_param('i',$assetId); $stmt->execute(); $stmt=$db->prepare('DELETE FROM assets WHERE id=?'); $stmt->bind_param('i',$assetId); $stmt->execute(); }
+    if ($inventoryId !== null) { $stmt=$db->prepare('DELETE FROM inventory_action_audit WHERE item_id=?'); $stmt->bind_param('i',$inventoryId); $stmt->execute(); $stmt=$db->prepare('DELETE FROM inventory_items WHERE id=?'); $stmt->bind_param('i',$inventoryId); $stmt->execute(); }
     if ($depositId !== null) { $stmt=$db->prepare('DELETE FROM deposits WHERE id=?'); $stmt->bind_param('i',$depositId); $stmt->execute(); }
 }

@@ -15,3 +15,5 @@ Phase E: Codex began independent UI and backend review; owner review and contrib
 Phase E: Codex implemented and tested CSV text neutralization and streaming failure handling.
 
 Phase E: Codex implemented reconciliation review decisions, actor audit and tests, including a local two-process race.
+
+Phase E: Codex added bounded jobs, asset actor audit and inventory controls with tests. Remaining Phase E work is tracked in UI_BACKEND_REVIEW.md.

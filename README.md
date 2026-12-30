@@ -29,3 +29,5 @@ For the optional local benchmark dataset, php bin/benchmark-seed.php appends to 
 CSV export prefixes spreadsheet-formula-like text with an apostrophe while leaving numeric amount fields unchanged. If streaming fails after a download begins, the server logs a sanitized error; already-sent bytes cannot be recalled.
 
 After the existing module schema commands, run php bin/migrate.php to apply versioned backend changes. Signed-in reviewers can verify an exact unique deposit, dismiss with a reason, or recheck up to 100 reviewed rows for late deposits. Both actor and reason are recorded.
+
+After module schemas, php bin/migrate.php applies 002_job_history and 003_inventory_action_audit. Signed-in users can change an asset assignment and add inventory items. The jobs screen can run bounded asset expiry (100 per run) and the monthly snapshot, recording the actor, status, counts and sanitized error. Sync remains CLI-only; no scheduler is installed.

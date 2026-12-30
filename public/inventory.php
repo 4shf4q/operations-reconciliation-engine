@@ -3,10 +3,24 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/queries.php';
 require dirname(__DIR__) . '/ui.php';
+require dirname(__DIR__) . '/jobs.php';
 
 const INVENTORY_STATUSES = ['available', 'assigned', 'repair', 'retired'];
 
+function addInventoryFromForm(): string
+{
+    $db=database(config(),'portfolio_ops_demo');
+    addInventoryItem($db,postText('name'),postText('status'),(string)currentUser());
+    return 'Inventory item added.';
+}
+function snapshotFromForm(): string
+{
+    requireConfirmation(); $db=database(config(),'portfolio_ops_demo');
+    $result=runDemoJob($db,'inventory_snapshot',(string)currentUser());
+    return $result['processed'] === 1 ? 'Snapshot captured.' : 'This month already has a snapshot; it was not changed.';
+}
 page('Inventory', 'inventory', 'Item counts by status now, compared with the stored monthly snapshots.', function (): void {
+    handlePost(['add' => addInventoryFromForm(...), 'snapshot' => snapshotFromForm(...)], 'inventory.php');
     $db = database(config(), 'portfolio_ops_demo');
     $current = countByStatus($db, 'inventory_items');
     $snapshots = [];
@@ -16,6 +30,12 @@ page('Inventory', 'inventory', 'Item counts by status now, compared with the sto
     }
     $latest = reset($snapshots) ?: null;
     ?>
+    <section class="panel"><h2>Inventory actions</h2>
+        <?php if (currentUser() === null) { signInHint('change inventory'); } else { ?>
+        <form method="post" class="form"><?php csrfField('add') ?><label>Item name<input name="name" maxlength="100" required></label><label>Status<select name="status"><?php foreach (INVENTORY_STATUSES as $value): ?><option value="<?= h($value) ?>"><?= h(ucfirst($value)) ?></option><?php endforeach ?></select></label><div><button class="primary">Add item</button></div></form>
+        <form method="post" class="form"><?php csrfField('snapshot') ?><label class="check"><input type="checkbox" name="confirm" value="yes" required>Capture this month if not already recorded.</label><div><button>Capture snapshot</button></div></form>
+        <?php } ?>
+    </section>
     <section class="panel">
         <div class="panel-head"><h2>Now and the latest snapshot</h2><p><?= $latest === null ? 'No snapshot has been captured yet.' : 'Snapshot of ' . h(substr((string) array_key_first($snapshots), 0, 7)) . ', captured ' . utcTime($latest['captured_at']) . ' UTC.' ?></p></div>
         <?php
@@ -33,7 +53,7 @@ page('Inventory', 'inventory', 'Item counts by status now, compared with the sto
         <?php table('Monthly snapshots, newest first', ['Month' => 'nowrap', 'Available' => 'num', 'Assigned' => 'num', 'Repair' => 'num', 'Retired' => 'num', 'Captured (UTC)' => 'nowrap'],
             array_map(fn ($month, $row) => [h(substr($month, 0, 7)), ...array_map(fn ($status) => countText($row[$status] ?? 0), INVENTORY_STATUSES), utcTime($row['captured_at'])], array_keys($snapshots), $snapshots), 'No snapshot has been captured yet.'); ?>
         <p>The first run in a UTC month stores the counts at that moment, even if it runs late. Later runs in the same month change nothing, and a missed month is never filled in afterwards.</p>
-        <p>Snapshots are captured from the command line:</p>
+        <p>Snapshots can also be captured from the command line:</p>
         <pre><code>php bin/inventory.php snapshot</code></pre>
     </section>
     <?php

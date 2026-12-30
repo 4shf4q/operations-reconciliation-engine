@@ -32,3 +32,7 @@ Implemented csv.php text neutralization, explicit fetch/write error handling, an
 ## E03/E04 follow-up
 
 Migration 001_review_decisions and authenticated POST/CSRF review controls added; actor and reason are stored without modifying imported fields. Exact uniqueness is checked again while locked. php tests/review.php passed mismatches, ambiguity, duplicate submission, dismissal, late recheck and rollback checks. php tests/review-race.php launched two processes: one verification, one rejection, one audit; its fictional fixture remains. php tests/ui.php passed its signed-in decision, CSRF, duplicate submission and existing UI checks. The UI test now refuses to start with pre-existing pending bank rows; a concurrent external importer after that check remains an isolation limitation.
+
+## E06 partial follow-up
+
+Added migrations 002/003, bounded asset-expiry and inventory-snapshot jobs with concurrency guard and run history, signed-in asset assignment and inventory item controls with actor audit. php tests/jobs.php passed isolated success/failure/repeat and lock checks; assets and inventory tests passed; php tests/ui.php passed new CSRF/actor checks. Sync and matching job histories, login rate limiting, additional concurrency tests, migration completeness and final validation remain pending. A stopped process may leave a running job row.

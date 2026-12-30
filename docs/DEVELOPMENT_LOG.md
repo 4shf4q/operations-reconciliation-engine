@@ -33,3 +33,5 @@ Phase E: inspected Phase D code and recorded initial confirmed gaps and hypothes
 Phase E E01/E02: added csv.php, tests/csv.php and changed public/collections.php to neutralize dangerous text and handle fetch/write failures. Partial downloads remain possible if a failure occurs after streaming starts.
 
 Phase E E03: added non-destructive migration 001_review_decisions, locked review verification/dismissal, bounded late-deposit recheck, actor/reason audit and signed-in UI. E04: UI test refuses to start with existing pending bank rows.
+
+Phase E E2 partial: added migrations 002/003, jobs.php and bin/jobs.php, bounded job history/UI, signed-in asset changes with actor audit and audited inventory creation/snapshot controls. Existing CLI sync/matching jobs are not yet covered by the new job history.

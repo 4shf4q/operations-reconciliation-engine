@@ -17,3 +17,15 @@ function snapshotInventory(mysqli $db,DateTimeImmutable $now): bool {
         $db->commit(); return true;
     } catch (Throwable $e) { $db->rollback(); throw $e; }
 }
+
+function addInventoryItem(mysqli $db, string $name, string $status, string $actor): void
+{
+    $name=trim($name); $actor=trim($actor);
+    if ($name==='' || mb_strlen($name)>100 || $actor==='' || mb_strlen($actor)>100 || !mb_check_encoding($name.$actor,'UTF-8') || !in_array($status,['available','assigned','repair','retired'],true)) { throw new InvalidArgumentException('Invalid inventory item.'); }
+    $db->begin_transaction();
+    try {
+        $stmt=$db->prepare('INSERT INTO inventory_items (name,status) VALUES (?,?)'); $stmt->bind_param('ss',$name,$status); $stmt->execute(); $id=$db->insert_id;
+        $action='created'; $stmt=$db->prepare('INSERT INTO inventory_action_audit (item_id,actor,action,created_at) VALUES (?,?,?,UTC_TIMESTAMP())'); $stmt->bind_param('iss',$id,$actor,$action); $stmt->execute();
+        $db->commit();
+    } catch (Throwable $e) { $db->rollback(); throw $e; }
+}
