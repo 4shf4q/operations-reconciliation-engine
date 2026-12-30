@@ -56,3 +56,7 @@ Sync finalization now locks the local record and accepts only the current attemp
 ## Parallel remote duplicate test
 
 php tests/sync-parallel.php started two separate loopback PHP server processes and sent the same fictional request concurrently via curl_multi. Both returned the same ID and the remote demo database contained exactly one matching row. The fictional fixture was retained. This does not simulate multiple machines or arbitrary network partitions.
+
+## E2/E3 further follow-up
+
+Versioned migrations 006/007 add HTTP status and actor audit for sync actions/imports. Bounded bank matching and sync worker runs now have persistent job history; sync uses a local file lock and holds no database lock over HTTP. Asset expiry and inventory snapshot CLI commands route through tracked jobs. The browser can match one selected import, and tests/ui.php inserts a second pending synthetic import and verifies it is unchanged. Two concurrent snapshot workers using separate uniquely named synthetic tables produced one capture, one duplicate and four count rows; tables were retained. The earlier UI-test pre-existing-pending guard was replaced by import-scoped matching. Local demo API secret was rotated without recording its value and sync API checks passed. Asset and CSV date parser inputs now reject malformed date shapes.

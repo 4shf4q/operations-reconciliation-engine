@@ -23,3 +23,5 @@ Phase E: Codex reproduced case-colliding idempotency keys and implemented a migr
 Phase E: Codex reproduced and fixed a stale synchronization worker overwrite and tested a controlled two-process interleaving.
 
 Phase E: Codex added and ran a parallel duplicate-delivery API test using two local server processes.
+
+Phase E: Codex implemented and tested job tracking, action actor audits, import-scoped matching, HTTP status recording and parallel snapshot checks; rotated the local demo secret without publishing it.

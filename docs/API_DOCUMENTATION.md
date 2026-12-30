@@ -9,3 +9,5 @@ POST /remote.php accepts local requests with X-API-Secret and JSON external_ref,
 Browser screens (Phase D) accept requests only from this computer. The old report address /index.php?status=... redirects to /collections.php, which also serves the CSV with export=csv. Actions are POST requests to /sync.php (enqueue, requeue) and /reconciliation.php (import, match). They need a signed-in session and a form token; a missing token or sign-in returns 403, an unknown action 400. This session is separate from the X-API-Secret header of /remote.php.
 
 Idempotency keys are case-sensitive after migration 005. Distinct keys still cannot reuse a conflicting external reference.
+
+The demo API secret was rotated locally during Phase E; it is not recorded in the repository. Sync attempts retain HTTP status when available, not response bodies or secrets. Stale worker results are superseded.

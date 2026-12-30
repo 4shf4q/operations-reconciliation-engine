@@ -50,4 +50,18 @@ try {
         $stmt = $db->prepare('INSERT INTO schema_migrations (version,applied_at) VALUES (?,UTC_TIMESTAMP())');
         $stmt->bind_param('s', $version); $stmt->execute(); echo "Applied $version.\n";
     } else { echo "$version already applied.\n"; }
+    $version = '006_sync_http_status';
+    $stmt = $db->prepare('SELECT version FROM schema_migrations WHERE version=?'); $stmt->bind_param('s', $version); $stmt->execute();
+    if ($stmt->get_result()->num_rows === 0) {
+        $column=$db->query("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sync_attempts' AND COLUMN_NAME='http_status'")->fetch_row()[0];
+        if ((int)$column===0) { $db->query('ALTER TABLE sync_attempts ADD COLUMN http_status SMALLINT UNSIGNED NULL'); }
+        $stmt=$db->prepare('INSERT INTO schema_migrations (version,applied_at) VALUES (?,UTC_TIMESTAMP())'); $stmt->bind_param('s',$version); $stmt->execute(); echo "Applied $version.\n";
+    } else { echo "$version already applied.\n"; }
+    $version = '007_action_actors';
+    $stmt=$db->prepare('SELECT version FROM schema_migrations WHERE version=?'); $stmt->bind_param('s',$version); $stmt->execute();
+    if ($stmt->get_result()->num_rows === 0) {
+        $db->query("CREATE TABLE IF NOT EXISTS sync_action_audit (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, record_id BIGINT UNSIGNED NOT NULL, action VARCHAR(20) NOT NULL, actor VARCHAR(100) NOT NULL, created_at DATETIME NOT NULL, FOREIGN KEY(record_id) REFERENCES sync_records(id), INDEX(record_id,id)) ENGINE=InnoDB");
+        $db->query("CREATE TABLE IF NOT EXISTS bank_import_actors (import_id BIGINT UNSIGNED PRIMARY KEY, actor VARCHAR(100) NOT NULL, FOREIGN KEY(import_id) REFERENCES bank_imports(id)) ENGINE=InnoDB");
+        $stmt=$db->prepare('INSERT INTO schema_migrations (version,applied_at) VALUES (?,UTC_TIMESTAMP())'); $stmt->bind_param('s',$version); $stmt->execute(); echo "Applied $version.\n";
+    } else { echo "$version already applied.\n"; }
 } catch (Throwable $e) { fwrite(STDERR, $e->getMessage() . PHP_EOL); exit(1); }

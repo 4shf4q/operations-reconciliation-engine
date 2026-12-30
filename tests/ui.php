@@ -50,8 +50,7 @@ function sessionId(): string
 
 $password = bin2hex(random_bytes(12)); $reference = 'uitest_' . bin2hex(random_bytes(6)); $bankReference = strtoupper(bin2hex(random_bytes(6)));
 $db = database(config(), 'portfolio_ops_demo');
-if ((int) $db->query("SELECT COUNT(*) FROM bank_entries WHERE status='pending'")->fetch_row()[0] !== 0) { throw new RuntimeException('UI test requires no pre-existing pending bank rows.'); }
-$depositId = null; $assetId = null; $inventoryId = null; $csv = tempnam(sys_get_temp_dir(), 'ops_ui_');
+$depositId = null; $assetId = null; $inventoryId = null; $sentinelImport = null; $csv = tempnam(sys_get_temp_dir(), 'ops_ui_');
 [$server, $base, $log] = startServer($password); $browser = curl_init();
 $hashes = [];
 $upload = function (string $content) use ($csv, &$hashes): string {
@@ -101,11 +100,13 @@ try {
     checkUi(str_contains(act('sync.php', ['action' => 'enqueue', 'reference' => $reference, 'payload' => '<b>synthetic</b>']), "Record $reference is queued"), 'Queue a record');
     checkUi(str_contains(act('sync.php', ['action' => 'enqueue', 'reference' => $reference, 'payload' => 'x']), 'already in the queue'), 'Repeated reference');
     $id = selectRows($db, 'SELECT id FROM sync_records WHERE external_ref=?', [$reference])[0]['id'];
+    checkUi(selectRows($db,"SELECT COUNT(*) AS n FROM sync_action_audit WHERE record_id=? AND action='enqueue' AND actor='tester'",[$id])[0]['n'] == 1,'Enqueue actor audit');
     checkUi(str_contains(request("sync.php?id=$id")['body'], '&lt;b&gt;synthetic'), 'Escaped payload');
     checkUi(str_contains(act('sync.php', ['action' => 'requeue', 'reference' => $reference]), 'Tick the confirmation box'), 'Confirmation');
     checkUi(str_contains(act('sync.php', ['action' => 'requeue', 'reference' => $reference, 'confirm' => 'yes']), 'No failed record'), 'Requeue only failed records');
     $stmt = $db->prepare("UPDATE sync_records SET status='failed',attempts=5 WHERE id=?"); $stmt->bind_param('i', $id); $stmt->execute();
     checkUi(str_contains(act('sync.php', ['action' => 'requeue', 'reference' => $reference, 'confirm' => 'yes']), 'is due again'), 'Requeue');
+    checkUi(selectRows($db,"SELECT COUNT(*) AS n FROM sync_action_audit WHERE record_id=? AND action='requeue' AND actor='tester'",[$id])[0]['n'] == 1,'Requeue actor audit');
 
     // Bank import and matching
     $header = "date,reference,currency,amount\n"; $row = "2026-01-01,$bankReference,USD,1.00\n";
@@ -114,9 +115,15 @@ try {
     checkUi(selectRows($db, 'SELECT COUNT(*) AS n FROM bank_entries WHERE reference=?', [$bankReference])[0]['n'] == 0, 'A rejected file leaves no rows');
     checkUi(str_contains($upload($header . str_repeat($row, 4000)), 'larger than 100 KB'), 'Large file');
     checkUi(str_contains($upload($header . $row), 'Imported 1 bank rows.'), 'Import');
+    checkUi(selectRows($db,"SELECT COUNT(*) AS n FROM bank_import_actors a JOIN bank_entries e ON e.import_id=a.import_id WHERE e.reference=? AND a.actor='tester'",[$bankReference])[0]['n'] == 1,'Import actor audit');
     checkUi(str_contains($upload($header . $row), 'already been imported'), 'Repeated import');
+    $testImport=selectRows($db, 'SELECT import_id FROM bank_entries WHERE reference=?', [$bankReference])[0]['import_id'];
+    $sentinelHash=hash('sha256','sentinel_'.bin2hex(random_bytes(12)));
+    $stmt=$db->prepare('INSERT INTO bank_imports (content_hash,imported_at) VALUES (?,UTC_TIMESTAMP())'); $stmt->bind_param('s',$sentinelHash); $stmt->execute(); $sentinelImport=$db->insert_id;
+    $stmt=$db->prepare("INSERT INTO bank_entries (import_id,row_number,reference,currency,amount,business_date,status) VALUES (?,1,'SENTINEL','USD',1.00,'2024-01-01','pending')"); $stmt->bind_param('i',$sentinelImport); $stmt->execute();
     checkUi(str_contains(act('reconciliation.php', ['action' => 'match']), 'Tick the confirmation box'), 'Matching needs confirmation');
-    checkUi(str_contains(act('reconciliation.php', ['action' => 'match', 'confirm' => 'yes']), 'bank rows processed'), 'Matching');
+    checkUi(str_contains(act('reconciliation.php', ['action' => 'match', 'confirm' => 'yes', 'import_id' => (string)$testImport]), 'bank rows processed'), 'Matching');
+    checkUi(selectRows($db,"SELECT status FROM bank_entries WHERE import_id=?",[$sentinelImport])[0]['status']==='pending','Other pending import remains unchanged');
     checkUi(str_contains(request("reconciliation.php?reference=$bankReference")['body'], 'No deposit has this reference.'), 'Reason');
 
     // A signed-in reviewer selects an exact late deposit and provides a reason.
@@ -149,12 +156,14 @@ try {
     echo "Screens, headers, links, filters, CSV, sign-in, form tokens, sync actions, bank import and sign-out passed.\n";
 } finally {
     proc_terminate($server); proc_close($server); @unlink($csv); @unlink($log);
+    $stmt = $db->prepare('DELETE a FROM sync_action_audit a JOIN sync_records r ON r.id=a.record_id WHERE r.external_ref=?'); $stmt->bind_param('s', $reference); $stmt->execute();
     $stmt = $db->prepare('DELETE FROM sync_records WHERE external_ref=?'); $stmt->bind_param('s', $reference); $stmt->execute();
     foreach (array_unique($hashes) as $hash) {
         foreach (selectRows($db, 'SELECT id FROM bank_imports WHERE content_hash=?', [$hash]) as $import) {
-            foreach (['DELETE d FROM bank_review_decisions d JOIN bank_entries e ON e.id=d.bank_entry_id WHERE e.import_id=?', 'DELETE a FROM reconciliation_audit a JOIN bank_entries e ON e.id=a.bank_entry_id WHERE e.import_id=?', 'DELETE FROM bank_entries WHERE import_id=?', 'DELETE FROM bank_imports WHERE id=?'] as $sql) { $stmt = $db->prepare($sql); $stmt->bind_param('i', $import['id']); $stmt->execute(); }
+            foreach (['DELETE d FROM bank_review_decisions d JOIN bank_entries e ON e.id=d.bank_entry_id WHERE e.import_id=?', 'DELETE a FROM reconciliation_audit a JOIN bank_entries e ON e.id=a.bank_entry_id WHERE e.import_id=?', 'DELETE FROM bank_entries WHERE import_id=?', 'DELETE FROM bank_import_actors WHERE import_id=?', 'DELETE FROM bank_imports WHERE id=?'] as $sql) { $stmt = $db->prepare($sql); $stmt->bind_param('i', $import['id']); $stmt->execute(); }
         }
     }
+    if ($sentinelImport !== null) { $stmt=$db->prepare('DELETE FROM bank_entries WHERE import_id=?'); $stmt->bind_param('i',$sentinelImport); $stmt->execute(); $stmt=$db->prepare('DELETE FROM bank_imports WHERE id=?'); $stmt->bind_param('i',$sentinelImport); $stmt->execute(); }
     if ($assetId !== null) { $stmt=$db->prepare('DELETE x FROM asset_audit_actors x JOIN asset_audit a ON a.id=x.asset_audit_id WHERE a.asset_id=?'); $stmt->bind_param('i',$assetId); $stmt->execute(); $stmt=$db->prepare('DELETE FROM asset_audit WHERE asset_id=?'); $stmt->bind_param('i',$assetId); $stmt->execute(); $stmt=$db->prepare('DELETE FROM assets WHERE id=?'); $stmt->bind_param('i',$assetId); $stmt->execute(); }
     if ($inventoryId !== null) { $stmt=$db->prepare('DELETE FROM inventory_action_audit WHERE item_id=?'); $stmt->bind_param('i',$inventoryId); $stmt->execute(); $stmt=$db->prepare('DELETE FROM inventory_items WHERE id=?'); $stmt->bind_param('i',$inventoryId); $stmt->execute(); }
     if ($depositId !== null) { $stmt=$db->prepare('DELETE FROM deposits WHERE id=?'); $stmt->bind_param('i',$depositId); $stmt->execute(); }

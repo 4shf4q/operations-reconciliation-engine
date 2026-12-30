@@ -22,7 +22,7 @@ function lockReconciliation(mysqli $db): void {
     $lock=$db->query("SELECT GET_LOCK('portfolio_ops_demo_reconcile',0)")->fetch_row();
     if ((int)$lock[0] !== 1) { throw new InvalidArgumentException('Another reconciliation process is running'); }
 }
-function importBank(mysqli $db, string $path): void {
+function importBank(mysqli $db, string $path, ?string $actor = null): void {
     if (!is_file($path) || filesize($path) > 50 * 1024 * 1024) { throw new RuntimeException('CSV missing or exceeds 50 MB'); }
     $dataPath=$db->query('SELECT @@datadir')->fetch_row()[0]; $initialFree=disk_free_space($dataPath);
     if ($initialFree===false || $initialFree < 6 * 1024 ** 3) { throw new RuntimeException('Insufficient database drive space'); }
@@ -36,19 +36,34 @@ function importBank(mysqli $db, string $path): void {
         $stmt=$db->prepare('INSERT INTO bank_entries (import_id,row_number,reference,currency,amount,business_date) VALUES (?,?,?,?,?,?)'); $line=1;
         while (($row=fgetcsv($file,4096,',','"','')) !== false) {
             $line++; if (count($row)!==4) { throw new InvalidArgumentException("Invalid row $line"); }
-            [$date,$reference,$currency,$amount]=$row; $parsed=DateTimeImmutable::createFromFormat('!Y-m-d',$date);
+            [$date,$reference,$currency,$amount]=$row;
+            if (!preg_match('/\A\d{4}-\d{2}-\d{2}\z/',$date)) { throw new InvalidArgumentException("Invalid date on row $line"); }
+            $parsed=DateTimeImmutable::createFromFormat('!Y-m-d',$date);
             if (!$parsed || $parsed->format('Y-m-d')!==$date) { throw new InvalidArgumentException("Invalid date on row $line"); }
             $reference=normalizedReference($reference); $currency=checkedCurrency($currency); $amount=checkedAmount($amount);
             $stmt->bind_param('iissss',$importId,$line,$reference,$currency,$amount,$date); $stmt->execute();
             if ($line % 500 === 0) { $free=disk_free_space($dataPath); if ($free===false || $free < 5 * 1024 ** 3 || $initialFree - $free >= 900 * 1024 ** 2) { throw new RuntimeException('Disk safety limit reached'); } }
         }
         if ($line === 1) { throw new InvalidArgumentException('CSV has no rows'); }
+        if ($actor !== null) {
+            $actor=trim($actor);
+            if ($actor==='' || mb_strlen($actor)>100 || !mb_check_encoding($actor,'UTF-8')) { throw new InvalidArgumentException('Invalid actor.'); }
+            $stmt=$db->prepare('INSERT INTO bank_import_actors (import_id,actor) VALUES (?,?)'); $stmt->bind_param('is',$importId,$actor); $stmt->execute();
+        }
         if (hash_file('sha256', $path) !== $hash) { throw new RuntimeException('CSV changed during import'); }
         $db->commit(); fclose($file); echo 'Imported '.($line-1)." bank rows.\n";
     } catch (Throwable $e) { $db->rollback(); fclose($file); throw $e; }
 }
-function reconcileBank(mysqli $db): void {
-    $result=$db->query("SELECT id FROM bank_entries WHERE status='pending' ORDER BY id");
+function reconcileBank(mysqli $db, ?int $limit = null, ?int $importId = null): int {
+    if ($limit !== null && ($limit < 1 || $limit > 3000)) { throw new InvalidArgumentException('Invalid matching limit'); }
+    if ($importId !== null && $importId < 1) { throw new InvalidArgumentException('Invalid import'); }
+    $sql="SELECT id FROM bank_entries WHERE status='pending'";
+    if ($importId !== null) { $sql .= ' AND import_id=?'; }
+    $sql .= ' ORDER BY id';
+    if ($limit !== null) { $sql .= ' LIMIT ' . $limit; }
+    $stmt=$db->prepare($sql);
+    if ($importId !== null) { $stmt->bind_param('i',$importId); }
+    $stmt->execute(); $result=$stmt->get_result(); $processed=0;
     while ($entry=$result->fetch_assoc()) {
         $id=(int)$entry['id']; $db->begin_transaction();
         try {
@@ -65,9 +80,10 @@ function reconcileBank(mysqli $db): void {
                 }
             }
             $stmt=$db->prepare('UPDATE bank_entries SET status=?,deposit_id=? WHERE id=?'); $stmt->bind_param('sii',$action,$depositId,$id); $stmt->execute();
-            $stmt=$db->prepare('INSERT INTO reconciliation_audit (bank_entry_id,deposit_id,action,created_at) VALUES (?,?,?,UTC_TIMESTAMP())'); $stmt->bind_param('iis',$id,$depositId,$action); $stmt->execute(); $db->commit();
+            $stmt=$db->prepare('INSERT INTO reconciliation_audit (bank_entry_id,deposit_id,action,created_at) VALUES (?,?,?,UTC_TIMESTAMP())'); $stmt->bind_param('iis',$id,$depositId,$action); $stmt->execute(); $db->commit(); $processed++;
         } catch (Throwable $e) { $db->rollback(); throw $e; }
     }
+    return $processed;
 }
 
 /** Resolve only a review row; callers cannot override ambiguous or unequal records. */

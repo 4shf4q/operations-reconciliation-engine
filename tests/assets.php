@@ -4,6 +4,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { exit(1); }
 require dirname(__DIR__) . '/assets.php';
 function checkAsset(bool $ok,string $message): void { if (!$ok) { throw new RuntimeException($message); } }
+try { assetDate("2024-01-01\0"); throw new RuntimeException('Invalid asset date accepted'); } catch (InvalidArgumentException $expected) {}
 $db=database(config(),'portfolio_ops_demo');
 $db->query('CREATE TEMPORARY TABLE assets (id INT PRIMARY KEY,name VARCHAR(100),holder VARCHAR(100),assignment_version INT DEFAULT 0) ENGINE=InnoDB');
 $db->query('CREATE TEMPORARY TABLE asset_transfers (id INT AUTO_INCREMENT PRIMARY KEY,asset_id INT,original_holder VARCHAR(100),temporary_holder VARCHAR(100),effective_date DATE,expiry_date DATE,assignment_version INT,status VARCHAR(20)) ENGINE=InnoDB');

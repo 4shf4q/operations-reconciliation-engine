@@ -41,3 +41,5 @@ Phase E E05/E08: added persistent login rate limiting and case-sensitive idempot
 Phase E E09: moved sync claim data capture inside its transaction and guarded finalization by row status, generation and latest attempt ID. Stale attempt audit becomes superseded. No DB locks are held during HTTP.
 
 Phase E: added actual parallel local API duplicate-insert test; no live API or extra database used.
+
+Phase E E2/E3: added tracked bounded CLI sync and bank matching, selected-import matching, actor audit, HTTP status, concurrent snapshot and sync-lock tests, malformed-date validation and local API secret rotation. CLI sync uses a filesystem guard rather than a database lock during HTTP. Interrupted runs can leave a running history entry.

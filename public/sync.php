@@ -20,7 +20,7 @@ function enqueueFromForm(): string
     if (!preg_match('/\A[A-Za-z0-9_-]{1,100}\z/', $reference)) { throw new InvalidArgumentException('Use 1 to 100 letters, digits, hyphens or underscores for the reference.'); }
     if (strlen($payload) > 4000) { throw new InvalidArgumentException('The payload is longer than 4,000 bytes.'); }
     try {
-        enqueueSync(database(config(), 'portfolio_ops_demo'), $reference, 'ui_' . bin2hex(random_bytes(16)), $payload);
+        enqueueSync(database(config(), 'portfolio_ops_demo'), $reference, 'ui_' . bin2hex(random_bytes(16)), $payload, (string)currentUser());
     } catch (mysqli_sql_exception $e) {
         if ($e->getCode() === 1062) { throw new InvalidArgumentException('This reference is already in the queue.'); }
         throw $e;
@@ -32,7 +32,7 @@ function requeueFromForm(): string
 {
     requireConfirmation();
     $reference = postText('reference');
-    requeueSync(database(config(), 'portfolio_ops_demo'), $reference);
+    requeueSync(database(config(), 'portfolio_ops_demo'), $reference, (string)currentUser());
     return "Record $reference is due again.";
 }
 
@@ -45,7 +45,7 @@ function nextStep(array $record): string
 function syncDetail(mysqli $db, int $id): void
 {
     $record = selectRows($db, 'SELECT * FROM sync_records WHERE id=?', [$id])[0] ?? throw new PageError('This record does not exist.', 404);
-    $attempts = selectRows($db, 'SELECT attempted_at, result FROM sync_attempts WHERE record_id=? ORDER BY id DESC LIMIT 50', [$id]);
+    $attempts = selectRows($db, 'SELECT attempted_at, result, http_status FROM sync_attempts WHERE record_id=? ORDER BY id DESC LIMIT 50', [$id]);
     $remote = selectRows(database(config(), 'portfolio_ops_remote_demo'), 'SELECT id, payload_hash, created_at FROM received_records WHERE external_ref=?', [$record['external_ref']])[0] ?? null;
     $payload = mb_substr(preg_replace('/[^\P{C}\n\t]/u', '?', $record['payload']) ?? '', 0, 500);
     ?>
@@ -77,8 +77,8 @@ function syncDetail(mysqli $db, int $id): void
     </div>
     <section class="panel">
         <h2>Attempts</h2>
-        <?php table('Attempts, newest first', ['Time (UTC)' => 'nowrap', 'Result' => '', 'Meaning' => ''], array_map(fn ($row) => [utcTime($row['attempted_at']), badge(str_replace('_', ' ', $row['result'])), h(ATTEMPT_MEANING[$row['result']] ?? '')], $attempts), 'This record has not been sent yet.'); ?>
-        <p class="muted">Only the result of each attempt is stored, not the HTTP response.</p>
+        <?php table('Attempts, newest first', ['Time (UTC)' => 'nowrap', 'Result' => '', 'HTTP' => '', 'Meaning' => ''], array_map(fn ($row) => [utcTime($row['attempted_at']), badge(str_replace('_', ' ', $row['result'])), h((string)($row['http_status'] ?? '-')), h(ATTEMPT_MEANING[$row['result']] ?? '')], $attempts), 'This record has not been sent yet.'); ?>
+        <p class="muted">The HTTP status is stored when available; response bodies and secrets are not stored.</p>
     </section>
     <?php if ($record['status'] === 'failed'): ?>
     <section class="panel">

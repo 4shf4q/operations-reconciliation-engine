@@ -10,13 +10,19 @@ try {
     $action = $argv[1] ?? '';
     if ($action === 'enqueue') {
         [$ref, $key, $payload] = [$argv[2] ?? '', $argv[3] ?? '', $argv[4] ?? ''];
-        enqueueSync($db, $ref, $key, $payload); echo "Queued record.\n"; exit;
+        enqueueSync($db, $ref, $key, $payload, 'CLI'); echo "Queued record.\n"; exit;
     }
     if ($action === 'requeue') {
-        requeueSync($db, $argv[2] ?? '');
+        requeueSync($db, $argv[2] ?? '', 'CLI');
         echo "Requeued record.\n"; exit;
     }
     if ($action !== 'run') { throw new RuntimeException('Usage: php bin/sync.php enqueue REF KEY PAYLOAD | run | requeue REF'); }
+    $lockDir=dirname(__DIR__).'/tmp';
+    if (!is_dir($lockDir) && !mkdir($lockDir,0700,true) && !is_dir($lockDir)) { throw new RuntimeException('Cannot create local job lock directory.'); }
+    $jobLock=fopen($lockDir.'/sync-job.lock','c');
+    if ($jobLock===false || !flock($jobLock,LOCK_EX | LOCK_NB)) { throw new RuntimeException('Synchronization job is already running.'); }
+    $job='sync'; $actor='CLI';
+    $stmt=$db->prepare("INSERT INTO job_runs (job,actor,status,started_at) VALUES (?,?,'running',UTC_TIMESTAMP())"); $stmt->bind_param('ss',$job,$actor); $stmt->execute(); $jobRun=$db->insert_id; $processed=0;
     $db->query("UPDATE sync_records SET status='failed',next_attempt_at=NULL WHERE status='pending' AND attempts >= 5 AND next_attempt_at <= UTC_TIMESTAMP()");
     $rows = $db->query("SELECT id FROM sync_records WHERE status='pending' AND attempts < 5 AND (next_attempt_at IS NULL OR next_attempt_at <= UTC_TIMESTAMP()) ORDER BY id LIMIT 100")->fetch_all(MYSQLI_ASSOC);
     foreach ($rows as $row) {
@@ -38,7 +44,16 @@ try {
         $success = $status === 200 && is_array($response) && isset($response['id'],$response['external_ref']) && is_int($response['id']) && $response['id'] > 0 && $response['external_ref'] === $record['external_ref'];
         $result = $success ? 'success' : ($status === 400 || $status === 409 ? 'rejected' : 'retry');
         $remoteId = $success ? $response['id'] : null;
-        if (!finalizeSyncAttempt($db,$id,(int)$attemptId,(int)$record['attempts'],$result,$remoteId)) { $result='superseded'; }
+        if (!finalizeSyncAttempt($db,$id,(int)$attemptId,(int)$record['attempts'],$result,$remoteId,$status >= 100 && $status <= 599 ? $status : null)) { $result='superseded'; }
+        $processed++;
         echo "Record $id: $result\n";
     }
-} catch (Throwable $e) { if (isset($db)) { $db->rollback(); } fwrite(STDERR, $e->getMessage() . PHP_EOL); exit(1); }
+    $stmt=$db->prepare("UPDATE job_runs SET status='success',ended_at=UTC_TIMESTAMP(),processed=? WHERE id=?"); $stmt->bind_param('ii',$processed,$jobRun); $stmt->execute();
+} catch (Throwable $e) {
+    if (isset($db)) { $db->rollback(); }
+    if (isset($jobRun)) {
+        try { $stmt=$db->prepare("UPDATE job_runs SET status='failed',ended_at=UTC_TIMESTAMP(),error_code='job_failed' WHERE id=?"); $stmt->bind_param('i',$jobRun); $stmt->execute(); } catch (Throwable $ignored) {}
+        fwrite(STDERR,"Synchronization job failed; check the local job history.\n");
+    } else { fwrite(STDERR,$e->getMessage() . PHP_EOL); }
+    exit(1);
+} finally { if (isset($jobLock) && is_resource($jobLock)) { flock($jobLock,LOCK_UN); fclose($jobLock); } }

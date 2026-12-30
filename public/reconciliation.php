@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/queries.php';
 require dirname(__DIR__) . '/reconcile.php';
+require dirname(__DIR__) . '/jobs.php';
 require dirname(__DIR__) . '/ui.php';
 
 const PAGE_ROWS = 25;
@@ -20,7 +21,7 @@ function importFromForm(): string
     lockReconciliation($db);
     ob_start();
     try {
-        importBank($db, $file['tmp_name']);
+        importBank($db, $file['tmp_name'], (string)currentUser());
         return trim(ob_get_contents()) . ' Run matching to compare them with deposits.';
     } catch (mysqli_sql_exception $e) {
         if ($e->getCode() === 1062) { throw new InvalidArgumentException('This file has already been imported. Nothing was changed.'); }
@@ -34,12 +35,10 @@ function matchFromForm(): string
 {
     requireConfirmation();
     $db = database(config(), 'portfolio_ops_demo');
-    $pending = countByStatus($db, 'bank_entries')['pending'] ?? 0;
-    if ($pending === 0) { throw new InvalidArgumentException('No bank rows are waiting.'); }
-    if ($pending > BROWSER_MATCH_LIMIT) { throw new InvalidArgumentException('Too many rows for the browser. Run php bin/reconcile.php run.'); }
-    lockReconciliation($db);
-    reconcileBank($db);
-    return countText($pending) . ' bank rows processed.';
+    $value=postText('import_id'); $importId=null;
+    if ($value!=='') { if (!ctype_digit($value) || (int)$value<1) { throw new InvalidArgumentException('Invalid import.'); } $importId=(int)$value; }
+    $result=runDemoJob($db,'bank_matching',(string)currentUser(),$importId);
+    return countText($result['processed']) . ' bank rows processed (up to 3,000 per run).';
 }
 
 function reviewFromForm(): string
@@ -115,7 +114,8 @@ page('Bank reconciliation', 'reconciliation', 'A bank row is verified only when 
             <?php if (currentUser() === null) { signInHint('run matching'); } else { ?>
             <form method="post" class="form">
                 <?php csrfField('match') ?>
-                <label class="check"><input type="checkbox" name="confirm" value="yes" required>Process all <?= countText($counts['pending'] ?? 0) ?> pending rows.</label>
+                <label>Import ID (optional)<input name="import_id" inputmode="numeric" placeholder="All imports"></label>
+                <label class="check"><input type="checkbox" name="confirm" value="yes" required>Process up to 3,000 pending rows.</label>
                 <div><button class="primary">Run matching</button></div>
             </form>
             <?php } ?>

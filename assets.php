@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 require_once __DIR__ . '/config.php';
-function assetDate(string $date): string { $d=DateTimeImmutable::createFromFormat('!Y-m-d',$date); if (!$d || $d->format('Y-m-d')!==$date) { throw new InvalidArgumentException('Invalid date'); } return $date; }
+function assetDate(string $date): string { if (!preg_match('/\A\d{4}-\d{2}-\d{2}\z/',$date)) { throw new InvalidArgumentException('Invalid date'); } $d=DateTimeImmutable::createFromFormat('!Y-m-d',$date); if (!$d || $d->format('Y-m-d')!==$date) { throw new InvalidArgumentException('Invalid date'); } return $date; }
 function assetAction(mysqli $db,string $action,int $id,array $args,string $today, ?string $actor = null): bool {
     assetDate($today); $db->begin_transaction();
     try {

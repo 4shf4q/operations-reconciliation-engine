@@ -23,5 +23,7 @@ try {
     file_put_contents($path,"date,reference,currency,amount\n2024-01-01,BAD,USD,not-money\n");
     try { importBank($db,$path); throw new RuntimeException('Invalid CSV accepted'); } catch (InvalidArgumentException $e) {}
     checkReconcile((int)$db->query('SELECT COUNT(*) FROM bank_imports')->fetch_row()[0]===1,'Invalid import transaction');
+    file_put_contents($path,"date,reference,currency,amount\n2024-01-01\0,BAD,USD,1.00\n");
+    try { importBank($db,$path); throw new RuntimeException('NUL date accepted'); } catch (InvalidArgumentException $e) {}
     echo "Exact, duplicate import, missing reference, mismatch, ambiguous, duplicate entries and repeat execution passed.\n";
 } finally { unlink($path); }

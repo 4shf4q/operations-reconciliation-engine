@@ -15,6 +15,10 @@ foreach (['timeout','malformed','unauthorized'] as $failure) {
     putenv('DEMO_TEST_MODE=1'); putenv('SYNC_TEST_FAILURE='.$failure); worker(); putenv('SYNC_TEST_FAILURE');
     $stmt=$db->prepare('SELECT status,attempts FROM sync_records WHERE id=?'); $stmt->bind_param('i',$id); $stmt->execute(); $row=$stmt->get_result()->fetch_assoc();
     checkWorker($row['status']==='pending' && (int)$row['attempts']===1,$failure.' retry state');
+    $stmt=$db->prepare('SELECT http_status FROM sync_attempts WHERE record_id=? ORDER BY id DESC LIMIT 1'); $stmt->bind_param('i',$id); $stmt->execute(); $http=$stmt->get_result()->fetch_assoc()['http_status'];
+    if ($failure==='timeout') { checkWorker($http===null,'Timeout HTTP status'); }
+    elseif ($failure==='unauthorized') { checkWorker((int)$http===401,'Unauthorized HTTP status'); }
+    else { checkWorker((int)$http===200,'Malformed response HTTP status'); }
     if ($failure==='timeout') { sleep(3); }
     $stmt=$db->prepare('UPDATE sync_records SET next_attempt_at=UTC_TIMESTAMP() WHERE id=?'); $stmt->bind_param('i',$id); $stmt->execute(); worker();
     $stmt=$db->prepare('SELECT status,attempts,remote_id FROM sync_records WHERE id=?'); $stmt->bind_param('i',$id); $stmt->execute(); $row=$stmt->get_result()->fetch_assoc();
