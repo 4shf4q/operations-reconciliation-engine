@@ -39,3 +39,5 @@ Phase E E2 partial: added migrations 002/003, jobs.php and bin/jobs.php, bounded
 Phase E E05/E08: added persistent login rate limiting and case-sensitive idempotency key collations after reproducing the collision. No other database was used.
 
 Phase E E09: moved sync claim data capture inside its transaction and guarded finalization by row status, generation and latest attempt ID. Stale attempt audit becomes superseded. No DB locks are held during HTTP.
+
+Phase E: added actual parallel local API duplicate-insert test; no live API or extra database used.

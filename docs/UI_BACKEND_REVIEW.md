@@ -52,3 +52,7 @@ E09, high: bin/sync.php claims a record but final UPDATE statements identify it 
 ## E09 follow-up
 
 Sync finalization now locks the local record and accepts only the current attempt ID and captured generation; a stale result is marked superseded. The claimed record is read before the claim transaction ends. php tests/sync-lease.php coordinated two local processes and preserved the newer success against a late stale rejection; its synthetic fixture remains. The timeout, malformed response, unauthorized and requeue worker regression passed on temporary port 18884 with zero due records beforehand. This is a controlled interleaving, not a network partition or full lease-duration wait.
+
+## Parallel remote duplicate test
+
+php tests/sync-parallel.php started two separate loopback PHP server processes and sent the same fictional request concurrently via curl_multi. Both returned the same ID and the remote demo database contained exactly one matching row. The fictional fixture was retained. This does not simulate multiple machines or arbitrary network partitions.

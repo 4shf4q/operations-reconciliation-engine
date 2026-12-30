@@ -39,3 +39,5 @@ Phase E jobs/assets/inventory: php tests/jobs.php passed isolated history, failu
 Phase E security: php tests/auth.php passed persistent throttle lockout and recovery; php tests/sync.php passed duplicate/conflict and case-distinct key checks; php tests/ui.php passed login/session/CSRF and UI checks. Migrations 004/005 applied and reran successfully.
 
 Phase E stale lease: php tests/sync-lease.php passed a coordinated two-process stale finalization with one fictional fixture retained. tests/sync-worker.php passed timeout, malformed response, unauthorized, invalid request and requeue against a temporary local port 18884 test server; no due records existed before the run.
+
+Phase E: php tests/sync-parallel.php passed concurrent duplicate delivery through two independent loopback servers; both responses used one ID and the remote table had one row. One synthetic fixture retained.

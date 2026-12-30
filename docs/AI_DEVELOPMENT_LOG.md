@@ -21,3 +21,5 @@ Phase E: Codex added bounded jobs, asset actor audit and inventory controls with
 Phase E: Codex reproduced case-colliding idempotency keys and implemented a migration and tests, plus a persistent sign-in throttle.
 
 Phase E: Codex reproduced and fixed a stale synchronization worker overwrite and tested a controlled two-process interleaving.
+
+Phase E: Codex added and ran a parallel duplicate-delivery API test using two local server processes.
