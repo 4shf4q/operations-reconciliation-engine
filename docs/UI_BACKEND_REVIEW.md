@@ -36,3 +36,7 @@ Migration 001_review_decisions and authenticated POST/CSRF review controls added
 ## E06 partial follow-up
 
 Added migrations 002/003, bounded asset-expiry and inventory-snapshot jobs with concurrency guard and run history, signed-in asset assignment and inventory item controls with actor audit. php tests/jobs.php passed isolated success/failure/repeat and lock checks; assets and inventory tests passed; php tests/ui.php passed new CSRF/actor checks. Sync and matching job histories, login rate limiting, additional concurrency tests, migration completeness and final validation remain pending. A stopped process may leave a running job row.
+
+## Confirmed idempotency collation finding (before fix)
+
+E08, medium: information_schema reports utf8mb4_unicode_ci for remote received_records.idempotency_key. On an isolated temporary table with the same collation, inserting DemoCase followed by democase returned duplicate-key error 1062. Distinct case-sensitive idempotency keys can therefore collide. The local sync_records and remote received_records contain 44 and 54 rows respectively. Plan: change only the two idempotency key columns to a binary collation with an idempotent migration, then test case variants and duplicate/conflicting payload behavior; do not alter existing keys.
