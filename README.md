@@ -2,15 +2,21 @@
 
 An AI-assisted independent portfolio project using synthetic data. It is not historical production code.
 
-Requirements: PHP 8.x with mysqli and curl, local MySQL or MariaDB. Copy .env.example to .env and configure local credentials. Database setup creates only portfolio_ops_demo and portfolio_ops_remote_demo and refuses existing databases; do not use it to reset data.
+Requirements: PHP 8.1 or later with mysqli, curl and mbstring, local MySQL or MariaDB. Copy .env.example to .env and configure local credentials. Database setup creates only portfolio_ops_demo and portfolio_ops_remote_demo and refuses existing databases; do not use it to reset data.
 
 Run `php bin/setup.php`, then `php bin/seed.php` for 10,000 collections and 14,000 customers. The seed refuses nonempty tables. If interrupted, inspect existing data manually; it does not reset partial data. Run `php tests/run.php` and `php -S 127.0.0.1:8000 -t public` for the report page. Task status is in TASKS.md.
 
 Serve only the public directory. If the project sits inside an Apache document root, the included .htaccess files block everything except public/, provided AllowOverride permits them. Other web servers need an equivalent rule.
 
-The home page provides filtered collection totals and paginated results, CSV export, and customer prefix lookup.
+Screens: overview, collections with CSV export and customer lookup, customers, API synchronization, bank reconciliation, assets, inventory, scheduled jobs, system health and technical evidence. The interface is plain PHP with local CSS, JavaScript and SVG; it loads nothing from other servers. See docs/UI_AUDIT.md for routes, screenshots and deferred controls.
 
-Synchronization: configure a random local API_SECRET of at least 32 characters in .env, run `php bin/sync-schema.php`, start `php -S 127.0.0.1:18880 -t public`, then queue with `php bin/sync.php enqueue REF KEY PAYLOAD` and send due records with `php bin/sync.php run`. After fixing the cause of a failure, `php bin/sync.php requeue REF` makes a failed record due again. Schedule the worker externally if desired. Run `php tests/sync.php` while the local server is running. `php tests/sync-worker.php` needs the server started with the environment variable DEMO_TEST_MODE=1 and processes every due record. Tests create synthetic records which remain in the demo databases.
+![Overview screen](docs/screenshots/overview-1440.png)
+
+For a small synthetic data set in the bank, asset and inventory screens, run `php bin/demo-seed.php` after the module schema commands below. It refuses to run if those tables already contain data.
+
+Reading needs no sign-in, and only this computer is allowed. To enable the browser actions (queue or requeue a record, import a bank CSV, run matching), run `php bin/create-login.php NAME` and add the two printed lines to .env.
+
+Synchronization: configure a random local API_SECRET of at least 32 characters in .env, run `php bin/sync-schema.php`, start `php -S 127.0.0.1:18880 -t public`, then queue with `php bin/sync.php enqueue REF KEY PAYLOAD` and send due records with `php bin/sync.php run`. After fixing the cause of a failure, `php bin/sync.php requeue REF` makes a failed record due again. Schedule the worker externally if desired. Run `php tests/sync.php` while the local server is running. `php tests/sync-worker.php` needs the server started with the environment variable DEMO_TEST_MODE=1 and processes every due record. Tests create synthetic records which remain in the demo databases. `php tests/ui.php` starts its own temporary server, tests all screens and actions, and removes the rows it adds. It also processes any pending bank rows, so do not run it while the sync worker is running.
 
 Reconciliation: run `php bin/reconcile-schema.php`, add a fictional deposit using `php bin/reconcile.php deposit REF USD 10.00`, import a CSV using `php bin/reconcile.php import path/to/file.csv`, then run `php bin/reconcile.php run`. CSV columns are `date,reference,currency,amount`; dates use YYYY-MM-DD and amounts have two decimal places. Only exact unique reference, currency and amount matches are verified. Unmatched or ambiguous entries become review items. Run `php tests/reconcile.php` for isolated tests.
 
