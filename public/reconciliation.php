@@ -42,16 +42,40 @@ function matchFromForm(): string
     return countText($pending) . ' bank rows processed.';
 }
 
-page('Bank reconciliation', 'reconciliation', 'A bank row is verified only when its reference is unique and the currency and amount are exactly equal to one deposit.', function (): void {
-    handlePost(['import' => importFromForm(...), 'match' => matchFromForm(...)], 'reconciliation.php');
+function reviewFromForm(): string
+{
+    $entry = postText('entry_id'); $decision = postText('decision'); $reason = postText('reason');
+    if (!ctype_digit($entry) || (int) $entry < 1) { throw new InvalidArgumentException('Select a valid bank entry.'); }
+    $deposit = null;
+    if ($decision === 'verify') {
+        $value = postText('deposit_id');
+        if (!ctype_digit($value) || (int) $value < 1) { throw new InvalidArgumentException('Select a valid deposit.'); }
+        $deposit = (int) $value;
+    }
     $db = database(config(), 'portfolio_ops_demo');
-    $status = queryChoice('status', ['pending', 'verified', 'review']); $page = queryNumber('page', 1);
+    decideBankReview($db, (int) $entry, $deposit, $decision, (string) currentUser(), $reason);
+    return 'Review decision recorded.';
+}
+
+function recheckFromForm(): string
+{
+    requireConfirmation();
+    $db = database(config(), 'portfolio_ops_demo');
+    return recheckBankReviews($db, (string) currentUser()) . ' eligible review rows verified.';
+}
+page('Bank reconciliation', 'reconciliation', 'A bank row is verified only when its reference is unique and the currency and amount are exactly equal to one deposit.', function (): void {
+    handlePost(['import' => importFromForm(...), 'match' => matchFromForm(...), 'review' => reviewFromForm(...), 'recheck' => recheckFromForm(...)], 'reconciliation.php');
+    $db = database(config(), 'portfolio_ops_demo');
+    $status = queryChoice('status', ['pending', 'verified', 'review', 'dismissed']); $page = queryNumber('page', 1);
     $currency = strtoupper(queryText('currency', 3)); $reference = queryText('reference');
     $import = isset($_GET['import']) && $_GET['import'] !== '' ? (string) queryNumber('import', 1, 4294967295) : '';
     if ($currency !== '') { checkedCurrency($currency); }
     $counts = countByStatus($db, 'bank_entries');
     $deposits = countByStatus($db, 'deposits');
     [$total, $entries] = bankEntryPage($db, ['e.status' => $status, 'e.currency' => $currency, 'e.import_id' => $import, 'e.reference' => $reference === '' ? '' : (string) normalizedReference($reference)], $page, PAGE_ROWS);
+    $reviewDeposits = selectRows($db, "SELECT id,reference,currency,amount FROM deposits WHERE status='pending' ORDER BY id DESC LIMIT 100");
+    $reviewEntries = selectRows($db, "SELECT id,reference,currency,amount FROM bank_entries WHERE status='review' ORDER BY id DESC LIMIT 100");
+    $decisions = selectRows($db, 'SELECT bank_entry_id,deposit_id,action,actor,reason,created_at FROM bank_review_decisions ORDER BY id DESC LIMIT 25');
     $imports = selectRows($db, "SELECT i.id, i.imported_at, COUNT(e.id) AS n, SUM(e.status='verified') AS verified, SUM(e.status='review') AS review, SUM(e.status='pending') AS pending FROM (SELECT id, imported_at FROM bank_imports ORDER BY id DESC LIMIT 10) i LEFT JOIN bank_entries e ON e.import_id=i.id GROUP BY i.id, i.imported_at ORDER BY i.id DESC");
     ?>
     <section class="tiles" aria-label="Bank rows by status">
@@ -60,7 +84,7 @@ page('Bank reconciliation', 'reconciliation', 'A bank row is verified only when 
     <section class="panel">
         <h2>Bank rows</h2>
         <form method="get" class="filters">
-            <?php selectField('status', 'Status', ['pending', 'verified', 'review'], $status) ?>
+            <?php selectField('status', 'Status', ['pending', 'verified', 'review', 'dismissed'], $status) ?>
             <label>Reference<input name="reference" maxlength="100" value="<?= h($reference) ?>"></label>
             <label>Currency<input name="currency" maxlength="3" value="<?= h($currency) ?>" placeholder="USD"></label>
             <label>Import<input name="import" inputmode="numeric" maxlength="10" value="<?= h($import) ?>"></label>
@@ -72,7 +96,7 @@ page('Bank reconciliation', 'reconciliation', 'A bank row is verified only when 
             $counts === [] ? 'No bank rows have been imported yet.' : 'No bank rows match these filters.');
         pager($total, $page, PAGE_ROWS, ['status' => $status, 'reference' => $reference, 'currency' => $currency, 'import' => $import]);
         ?>
-        <p class="muted">Reasons are worked out from the current data. Rows in review cannot be resolved here yet; the original bank data is never changed.</p>
+        <p class="muted">Review decisions are recorded below. Imported bank values are never changed.</p>
     </section>
     <div class="columns">
         <section class="panel">
@@ -97,6 +121,22 @@ page('Bank reconciliation', 'reconciliation', 'A bank row is verified only when 
             <?php } ?>
         </section>
     </div>
+    <section class="panel">
+        <h2>Review a bank row</h2>
+        <p>Select a row and a deposit to verify an exact, unique match, or dismiss the row with a reason. Lists show the latest 100 eligible records.</p>
+        <?php if (currentUser() === null) { signInHint('review bank rows'); } else { ?>
+        <form method="post" class="form">
+            <?php csrfField('review') ?>
+            <label>Bank row<select name="entry_id" required><option value="">Select a row</option><?php foreach ($reviewEntries as $entry): ?><option value="<?= h((string) $entry['id']) ?>"><?= h('#' . $entry['id'] . ' ' . ($entry['reference'] ?? 'no reference') . ' ' . $entry['currency'] . ' ' . $entry['amount']) ?></option><?php endforeach ?></select></label>
+            <label>Decision<select name="decision"><option value="verify">Verify exact match</option><option value="dismiss">Dismiss for review reason</option></select></label>
+            <label>Deposit (required for verification)<select name="deposit_id"><option value="">None</option><?php foreach ($reviewDeposits as $deposit): ?><option value="<?= h((string) $deposit['id']) ?>"><?= h('#' . $deposit['id'] . ' ' . ($deposit['reference'] ?? 'no reference') . ' ' . $deposit['currency'] . ' ' . $deposit['amount']) ?></option><?php endforeach ?></select></label>
+            <label>Reason<input name="reason" maxlength="500" required></label><div><button class="primary">Record decision</button></div>
+        </form>
+        <form method="post" class="form"><?php csrfField('recheck') ?><label class="check"><input type="checkbox" name="confirm" value="yes" required>Recheck up to 100 eligible rows against late deposits.</label><div><button>Recheck review rows</button></div></form>
+        <?php } ?>
+        <h3>Recent review decisions</h3>
+        <?php table('Review decisions', ['Bank row' => 'num', 'Deposit' => 'num', 'Action' => '', 'Actor' => '', 'Reason' => '', 'Recorded (UTC)' => 'nowrap'], array_map(fn ($row) => [h((string) $row['bank_entry_id']), h((string) ($row['deposit_id'] ?? '-')), h($row['action']), h($row['actor']), h($row['reason']), utcTime($row['created_at'])], $decisions), 'No review decisions recorded.'); ?>
+    </section>
     <section class="panel">
         <h2>Latest imports</h2>
         <?php table('Latest ten imports', ['Import' => 'num', 'Imported (UTC)' => 'nowrap', 'Rows' => 'num', 'Verified' => 'num', 'Review' => 'num', 'Pending' => 'num'],

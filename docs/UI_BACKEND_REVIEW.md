@@ -28,3 +28,7 @@ Browser actions are dispatched by an allowlist and require sign-in and a session
 ## E01/E02 follow-up
 
 Implemented csv.php text neutralization, explicit fetch/write error handling, and no error message appended after streaming starts. php tests/csv.php passed formula-trigger, ordinary text, numeric amount and simulated failed-fetch checks. Local HTTP posted export returned 50,000 rows, total 25,024,500, 3,372,331 bytes. An error after bytes are sent cannot change the earlier HTTP status or retract the partial file; sanitized error logging records it.
+
+## E03/E04 follow-up
+
+Migration 001_review_decisions and authenticated POST/CSRF review controls added; actor and reason are stored without modifying imported fields. Exact uniqueness is checked again while locked. php tests/review.php passed mismatches, ambiguity, duplicate submission, dismissal, late recheck and rollback checks. php tests/review-race.php launched two processes: one verification, one rejection, one audit; its fictional fixture remains. php tests/ui.php passed its signed-in decision, CSRF, duplicate submission and existing UI checks. The UI test now refuses to start with pre-existing pending bank rows; a concurrent external importer after that check remains an isolation limitation.

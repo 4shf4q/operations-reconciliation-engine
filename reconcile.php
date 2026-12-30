@@ -69,3 +69,60 @@ function reconcileBank(mysqli $db): void {
         } catch (Throwable $e) { $db->rollback(); throw $e; }
     }
 }
+
+/** Resolve only a review row; callers cannot override ambiguous or unequal records. */
+function decideBankReview(mysqli $db, int $entryId, ?int $depositId, string $action, string $actor, string $reason): void
+{
+    $actor = trim($actor); $reason = trim($reason);
+    if ($entryId < 1 || !in_array($action, ['verify', 'dismiss'], true) || $actor === '' || mb_strlen($actor) > 100 || $reason === '' || mb_strlen($reason) > 500 || !mb_check_encoding($actor . $reason, 'UTF-8')) {
+        throw new InvalidArgumentException('A valid decision, actor and reason are required.');
+    }
+    if (($action === 'verify' && ($depositId === null || $depositId < 1)) || ($action === 'dismiss' && $depositId !== null)) {
+        throw new InvalidArgumentException('Select a deposit only when verifying.');
+    }
+    lockReconciliation($db);
+    try {
+        $db->begin_transaction();
+        try {
+            $stmt = $db->prepare('SELECT reference,currency,amount,status FROM bank_entries WHERE id=? FOR UPDATE');
+            $stmt->bind_param('i', $entryId); $stmt->execute(); $entry = $stmt->get_result()->fetch_assoc();
+            if (!$entry || $entry['status'] !== 'review') { throw new InvalidArgumentException('The bank entry is no longer awaiting review.'); }
+            if ($action === 'verify') {
+                if ($entry['reference'] === null) { throw new InvalidArgumentException('A reference is required for matching.'); }
+                $stmt = $db->prepare('SELECT COUNT(*) AS n FROM bank_entries WHERE reference=?');
+                $stmt->bind_param('s', $entry['reference']); $stmt->execute(); $bankCount = (int) $stmt->get_result()->fetch_assoc()['n'];
+                $stmt = $db->prepare('SELECT id,currency,amount,status FROM deposits WHERE reference=? FOR UPDATE');
+                $stmt->bind_param('s', $entry['reference']); $stmt->execute(); $deposits = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+                if ($bankCount !== 1 || count($deposits) !== 1 || (int) $deposits[0]['id'] !== $depositId || $deposits[0]['status'] !== 'pending' || $deposits[0]['currency'] !== $entry['currency'] || $deposits[0]['amount'] !== $entry['amount']) {
+                    throw new InvalidArgumentException('The selected deposit is ambiguous, unavailable or does not match exactly.');
+                }
+                $stmt = $db->prepare("UPDATE deposits SET status='verified' WHERE id=? AND status='pending'");
+                $stmt->bind_param('i', $depositId); $stmt->execute();
+                if ($stmt->affected_rows !== 1) { throw new RuntimeException('Deposit changed during review.'); }
+                $status = 'verified'; $auditAction = 'manual_verified';
+            } else { $status = 'dismissed'; $auditAction = 'dismissed'; }
+            $stmt = $db->prepare('UPDATE bank_entries SET status=?,deposit_id=? WHERE id=? AND status=?');
+            $previous = 'review'; $stmt->bind_param('siis', $status, $depositId, $entryId, $previous); $stmt->execute();
+            if ($stmt->affected_rows !== 1) { throw new RuntimeException('Bank entry changed during review.'); }
+            $stmt = $db->prepare('INSERT INTO reconciliation_audit (bank_entry_id,deposit_id,action,created_at) VALUES (?,?,?,UTC_TIMESTAMP())');
+            $stmt->bind_param('iis', $entryId, $depositId, $auditAction); $stmt->execute();
+            $stmt = $db->prepare('INSERT INTO bank_review_decisions (bank_entry_id,deposit_id,action,actor,reason,created_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP())');
+            $stmt->bind_param('iisss', $entryId, $depositId, $action, $actor, $reason); $stmt->execute();
+            $db->commit();
+        } catch (Throwable $e) { $db->rollback(); throw $e; }
+    } finally { $db->query("SELECT RELEASE_LOCK('portfolio_ops_demo_reconcile')"); }
+}
+
+/** Recheck up to 100 reviewed rows with one unambiguous exact candidate. */
+function recheckBankReviews(mysqli $db, string $actor): int
+{
+    $rows = $db->query("SELECT b.id, d.id AS deposit_id FROM bank_entries b JOIN deposits d ON d.reference=b.reference AND d.currency=b.currency AND d.amount=b.amount AND d.status='pending' WHERE b.status='review' ORDER BY b.id LIMIT 100")->fetch_all(MYSQLI_ASSOC);
+    $verified = 0;
+    foreach ($rows as $row) {
+        try {
+            decideBankReview($db, (int) $row['id'], (int) $row['deposit_id'], 'verify', $actor, 'Rechecked after deposit became available');
+            $verified++;
+        } catch (InvalidArgumentException $e) { continue; }
+    }
+    return $verified;
+}

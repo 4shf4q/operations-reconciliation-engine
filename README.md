@@ -27,3 +27,5 @@ Inventory: run php bin/inventory-schema.php, add synthetic items with php bin/in
 For the optional local benchmark dataset, php bin/benchmark-seed.php appends to the original seed only when exactly 10,000 rows exist, up to 100,000 total; partial runs require inspection and are not automatically reset. Run php bin/benchmark.php for warm query measurements. Results: docs/FINAL_BENCHMARKS.md. Review findings and fixes: docs/CODE_REVIEW.md and docs/OPTIMIZATION_REPORT.md.
 
 CSV export prefixes spreadsheet-formula-like text with an apostrophe while leaving numeric amount fields unchanged. If streaming fails after a download begins, the server logs a sanitized error; already-sent bytes cannot be recalled.
+
+After the existing module schema commands, run php bin/migrate.php to apply versioned backend changes. Signed-in reviewers can verify an exact unique deposit, dismiss with a reason, or recheck up to 100 reviewed rows for late deposits. Both actor and reason are recorded.

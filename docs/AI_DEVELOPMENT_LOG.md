@@ -13,3 +13,5 @@ Claude Code designed and wrote the Phase D screens, sign-in, demo seed and tests
 Phase E: Codex began independent UI and backend review; owner review and contribution remain unverified.
 
 Phase E: Codex implemented and tested CSV text neutralization and streaming failure handling.
+
+Phase E: Codex implemented reconciliation review decisions, actor audit and tests, including a local two-process race.

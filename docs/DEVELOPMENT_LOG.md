@@ -31,3 +31,5 @@ Phase D (Claude Code), from commit a23caaa: added ten module screens, sign-in, a
 Phase E: inspected Phase D code and recorded initial confirmed gaps and hypotheses in docs/UI_BACKEND_REVIEW.md before implementation.
 
 Phase E E01/E02: added csv.php, tests/csv.php and changed public/collections.php to neutralize dangerous text and handle fetch/write failures. Partial downloads remain possible if a failure occurs after streaming starts.
+
+Phase E E03: added non-destructive migration 001_review_decisions, locked review verification/dismissal, bounded late-deposit recheck, actor/reason audit and signed-in UI. E04: UI test refuses to start with existing pending bank rows.

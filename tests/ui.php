@@ -49,7 +49,9 @@ function sessionId(): string
 }
 
 $password = bin2hex(random_bytes(12)); $reference = 'uitest_' . bin2hex(random_bytes(6)); $bankReference = strtoupper(bin2hex(random_bytes(6)));
-$db = database(config(), 'portfolio_ops_demo'); $csv = tempnam(sys_get_temp_dir(), 'ops_ui_');
+$db = database(config(), 'portfolio_ops_demo');
+if ((int) $db->query("SELECT COUNT(*) FROM bank_entries WHERE status='pending'")->fetch_row()[0] !== 0) { throw new RuntimeException('UI test requires no pre-existing pending bank rows.'); }
+$depositId = null; $csv = tempnam(sys_get_temp_dir(), 'ops_ui_');
 [$server, $base, $log] = startServer($password); $browser = curl_init();
 $hashes = [];
 $upload = function (string $content) use ($csv, &$hashes): string {
@@ -117,6 +119,14 @@ try {
     checkUi(str_contains(act('reconciliation.php', ['action' => 'match', 'confirm' => 'yes']), 'bank rows processed'), 'Matching');
     checkUi(str_contains(request("reconciliation.php?reference=$bankReference")['body'], 'No deposit has this reference.'), 'Reason');
 
+    // A signed-in reviewer selects an exact late deposit and provides a reason.
+    $stmt = $db->prepare("INSERT INTO deposits (reference,currency,amount,status,created_at) VALUES (?,'USD',1.00,'pending',UTC_TIMESTAMP())");
+    $stmt->bind_param('s', $bankReference); $stmt->execute(); $depositId = $db->insert_id;
+    $entry = selectRows($db, 'SELECT id FROM bank_entries WHERE reference=?', [$bankReference])[0]['id'];
+    checkUi(request('reconciliation.php', ['action'=>'review','entry_id'=>$entry,'decision'=>'verify','deposit_id'=>$depositId,'reason'=>'Exact test'])['status'] === 403, 'Review requires CSRF');
+    checkUi(str_contains(act('reconciliation.php', ['action'=>'review','entry_id'=>$entry,'decision'=>'verify','deposit_id'=>$depositId,'reason'=>'Exact test']), 'Review decision recorded'), 'Review decision');
+    checkUi(selectRows($db, 'SELECT COUNT(*) AS n FROM bank_review_decisions WHERE bank_entry_id=? AND actor=?', [$entry,'tester'])[0]['n'] == 1, 'Review audit actor');
+    checkUi(str_contains(act('reconciliation.php', ['action'=>'review','entry_id'=>$entry,'decision'=>'verify','deposit_id'=>$depositId,'reason'=>'Repeat']), 'no longer awaiting review'), 'Duplicate review rejected');
     // Signing out
     request('logout.php'); checkUi(str_contains(request('index.php')['body'], 'Signed in as'), 'GET does not sign out');
     checkUi(request('logout.php', ['csrf' => token('index.php'), 'action' => 'logout'])['status'] === 303, 'Sign out');
@@ -128,7 +138,8 @@ try {
     $stmt = $db->prepare('DELETE FROM sync_records WHERE external_ref=?'); $stmt->bind_param('s', $reference); $stmt->execute();
     foreach (array_unique($hashes) as $hash) {
         foreach (selectRows($db, 'SELECT id FROM bank_imports WHERE content_hash=?', [$hash]) as $import) {
-            foreach (['DELETE a FROM reconciliation_audit a JOIN bank_entries e ON e.id=a.bank_entry_id WHERE e.import_id=?', 'DELETE FROM bank_entries WHERE import_id=?', 'DELETE FROM bank_imports WHERE id=?'] as $sql) { $stmt = $db->prepare($sql); $stmt->bind_param('i', $import['id']); $stmt->execute(); }
+            foreach (['DELETE d FROM bank_review_decisions d JOIN bank_entries e ON e.id=d.bank_entry_id WHERE e.import_id=?', 'DELETE a FROM reconciliation_audit a JOIN bank_entries e ON e.id=a.bank_entry_id WHERE e.import_id=?', 'DELETE FROM bank_entries WHERE import_id=?', 'DELETE FROM bank_imports WHERE id=?'] as $sql) { $stmt = $db->prepare($sql); $stmt->bind_param('i', $import['id']); $stmt->execute(); }
         }
     }
+    if ($depositId !== null) { $stmt=$db->prepare('DELETE FROM deposits WHERE id=?'); $stmt->bind_param('i',$depositId); $stmt->execute(); }
 }

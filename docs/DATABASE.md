@@ -11,3 +11,5 @@ Assets use assignment_version to prevent a stale transfer from overwriting a lat
 Inventory snapshot month starts at 00:00 UTC on day one. The first execution in that UTC month records current counts and capture time, even if late; it never creates a missed historical snapshot. Month and status keys are unique, and repeats do not rewrite existing counts.
 
 Phase D changed no table. bin/demo-seed.php fills the empty bank, asset and inventory tables through the existing module functions. Two of its asset transfers use past dates, to show an expired and an overdue assignment; their audit times are the real time of the seed run.
+
+Migration 001_review_decisions creates bank_review_decisions and records its version in schema_migrations. Manual review locks the bank row and candidate deposits, requires a unique bank reference and unique exact pending deposit, and commits both audit records with the state change. Dismissed entries are not reconsidered by the recheck.
