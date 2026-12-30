@@ -1,32 +1,59 @@
 <?php
 
 declare(strict_types=1);
-require dirname(__DIR__) . '/report.php';
-function h(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-try {
-    $filters = reportFilters($_GET);
-    $rawPage = $_GET['page'] ?? '1';
-    if (!is_string($rawPage) || !ctype_digit($rawPage) || (int) $rawPage < 1 || (int) $rawPage > 100000) { throw new InvalidArgumentException('Invalid page.'); }
-    $page = (int) $rawPage; $db = database(config(), 'portfolio_ops_demo');
-    $select = 'SELECT c.id, c.business_date, b.name AS branch, u.name AS customer, c.status, c.method, c.amount';
-    if (($_GET['export'] ?? '') === 'csv') {
-        header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="collections.csv"');
-        $out = fopen('php://output', 'wb'); fputcsv($out, ['id','date','branch','customer','status','method','amount'], ',', '"', '');
-        $stmt = reportStatement($db, $filters, $select); $stmt->bind_result($id,$date,$branch,$customer,$status,$method,$amount);
-        while ($stmt->fetch()) { fputcsv($out, [$id,$date,$branch,$customer,$status,$method,$amount], ',', '"', ''); }
-        fclose($out); exit;
-    }
-    $totals = reportStatement($db, $filters, 'SELECT COUNT(*) AS count, COALESCE(SUM(c.amount),0) AS total')->get_result()->fetch_assoc();
-    $rows = reportStatement($db, $filters, $select, true, 50, ($page - 1) * 50)->get_result();
-} catch (InvalidArgumentException $e) { http_response_code(400); exit(h($e->getMessage())); }
-catch (Throwable $e) { http_response_code(500); exit('Unable to load report.'); }
-?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Collections</title></head><body>
-<h1>Collections</h1><form method="get">From <input type="date" name="from" value="<?= h($filters['from'] ?? '') ?>"> To <input type="date" name="to" value="<?= h($filters['to'] ?? '') ?>"> Status <select name="status"><option value="">All</option><?php foreach (['posted','pending'] as $v): ?><option <?= ($filters['status'] ?? '') === $v ? 'selected' : '' ?>><?= h($v) ?></option><?php endforeach ?></select> Method <select name="method"><option value="">All</option><?php foreach (['cash','transfer'] as $v): ?><option <?= ($filters['method'] ?? '') === $v ? 'selected' : '' ?>><?= h($v) ?></option><?php endforeach ?></select><button>Filter</button></form>
-<p><?= h((string)$totals['count']) ?> rows; total <?= h((string)$totals['total']) ?></p><p><a href="?<?= h(http_build_query(array_merge($filters,['export'=>'csv']))) ?>">Export CSV</a></p>
-<table><thead><tr><th>ID</th><th>Date</th><th>Branch</th><th>Customer</th><th>Status</th><th>Method</th><th>Amount</th></tr></thead><tbody><?php while ($row = $rows->fetch_assoc()): ?><tr><?php foreach ($row as $v): ?><td><?= h((string)$v) ?></td><?php endforeach ?></tr><?php endwhile ?></tbody></table>
-<p>Page <?= $page ?> <?php if ($page > 1): ?><a href="?<?= h(http_build_query(array_merge($filters,['page'=>$page-1]))) ?>">Previous</a><?php endif ?> <?php if ($page * 50 < (int)$totals['count']): ?><a href="?<?= h(http_build_query(array_merge($filters,['page'=>$page+1]))) ?>">Next</a><?php endif ?></p>
-<label>Customer lookup <input id="search" autocomplete="off"></label><ul id="results"></ul><script>
-let timer, sequence = 0; const input = document.getElementById('search'), list = document.getElementById('results');
-input.addEventListener('input', () => { const current = ++sequence; clearTimeout(timer); list.replaceChildren(); const q = input.value.trim(); if (q.length < 3) return; timer = setTimeout(async () => { try { const response = await fetch('lookup.php?q=' + encodeURIComponent(q)); const rows = await response.json(); if (current !== sequence) return; for (const row of rows) { const li = document.createElement('li'); li.textContent = row.name; list.appendChild(li); } } catch (_) {} }, 250); });
-</script></body></html>
+require dirname(__DIR__) . '/queries.php';
+require dirname(__DIR__) . '/charts.php';
+
+// The report lived here before; keep its links working.
+if (array_intersect(['from', 'to', 'status', 'method', 'page', 'export'], array_keys($_GET)) !== []) {
+    header('Location: collections.php?' . http_build_query($_GET), true, 302);
+    exit;
+}
+
+/** Runs a module query; null means its tables are not set up. */
+function moduleData(callable $query): ?array
+{
+    try { return $query(); } catch (mysqli_sql_exception $e) { if ($e->getCode() === 1146) { return null; } throw $e; }
+}
+
+page('Overview', 'overview', 'Collections, synchronization, bank matching, assets and inventory at a glance.', function (): void {
+    $db = database(config(), 'portfolio_ops_demo');
+    $all = reportStatement($db, [], 'SELECT COUNT(*) AS count, COALESCE(SUM(c.amount),0) AS total')->get_result()->fetch_assoc();
+    $trend = collectionTrend($db);
+    $sync = moduleData(fn () => countByStatus($db, 'sync_records'));
+    $bank = moduleData(fn () => countByStatus($db, 'bank_entries'));
+    $transfers = moduleData(fn () => countByStatus($db, 'asset_transfers'));
+    $items = moduleData(fn () => countByStatus($db, 'inventory_items'));
+    $value = fn (?array $counts, ?string $status = null): string => $counts === null ? 'Not set up' : countText($status === null ? array_sum($counts) : ($counts[$status] ?? 0));
+    ?>
+    <section class="tiles" aria-label="Key figures">
+        <?php
+        tile('Collected amount', money($all['total']), countText($all['count']) . ' collections, all dates', 'collections.php');
+        tile('Records synchronized', $value($sync, 'synced'), $sync === null ? '' : countText($sync['pending'] ?? 0) . ' pending, ' . countText($sync['failed'] ?? 0) . ' failed', 'sync.php');
+        tile('Bank rows to review', $value($bank, 'review'), $bank === null ? '' : countText(array_sum($bank)) . ' imported', 'reconciliation.php?status=review');
+        tile('Temporary assignments', $value($transfers, 'active'), 'Assets on loan now', 'assets.php?view=temporary');
+        tile('Inventory items', $value($items), $items === null ? '' : countText($items['available'] ?? 0) . ' available', 'inventory.php');
+        ?>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Collections by month</h2><?= textLink('collections.php', 'Open collections') ?><p>Last twelve months that contain data. The report does not store a currency.</p></div>
+        <?php if ($trend === []) { emptyState('There are no collections yet. Run php bin/seed.php.'); } else {
+            barChart('Collected amount by month and status', array_combine(array_map(fn ($month) => date('M y', strtotime($month . '-01')), array_keys($trend)), array_map(fn ($month) => [$month['posted'], $month['pending']], $trend)), ['Posted', 'Pending']); ?>
+        <details><summary>Show as table</summary><?php table('Collected amount by month', ['Month' => '', 'Posted' => 'num', 'Pending' => 'num'], array_map(fn ($month, $row) => [h($month), money($row['posted']), money($row['pending'])], array_keys($trend), $trend)); ?></details>
+        <?php } ?>
+    </section>
+    <div class="columns">
+        <section class="panel">
+            <div class="panel-head"><h2>Bank reconciliation</h2><?= textLink('reconciliation.php', 'Open reconciliation') ?></div>
+            <?php if ($bank === null || $bank === []) { emptyState($bank === null ? 'This module is not set up.' : 'No bank rows have been imported.'); }
+            else { splitBar('Bank rows by status', ['Verified' => ['part-good', $bank['verified'] ?? 0], 'Review' => ['part-warn', $bank['review'] ?? 0], 'Pending' => ['part-info', $bank['pending'] ?? 0]]); } ?>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Latest job activity</h2><?= textLink('jobs.php', 'Open scheduled jobs') ?></div>
+            <?php $jobs = moduleData(fn () => jobEvidence($db));
+            if ($jobs === null) { emptyState('Not every module is set up.'); }
+            else { table('Latest job activity', ['Job' => '', 'Last recorded change (UTC)' => 'nowrap'], [['Synchronization', utcTime($jobs['sync'])], ['Bank matching', utcTime($jobs['reconcile'])], ['Asset expiry', utcTime($jobs['expire'])], ['Inventory snapshot', utcTime($jobs['snapshot'])]]); } ?>
+        </section>
+    </div>
+    <?php
+});
