@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-require dirname(__DIR__) . '/config.php';
+require dirname(__DIR__) . '/sync.php';
 if (PHP_SAPI !== 'cli') { exit(1); }
 try {
     $config = config(); $db = database($config, 'portfolio_ops_demo');
@@ -10,15 +10,10 @@ try {
     $action = $argv[1] ?? '';
     if ($action === 'enqueue') {
         [$ref, $key, $payload] = [$argv[2] ?? '', $argv[3] ?? '', $argv[4] ?? ''];
-        if (!preg_match('/\A[A-Za-z0-9_-]{1,100}\z/', $ref) || !preg_match('/\A[A-Za-z0-9_-]{1,100}\z/', $key) || strlen($payload) > 4000) { throw new RuntimeException('Invalid record.'); }
-        $stmt = $db->prepare("INSERT INTO sync_records (external_ref,idempotency_key,payload,created_at) VALUES (?,?,?,UTC_TIMESTAMP())");
-        $stmt->bind_param('sss', $ref, $key, $payload); $stmt->execute(); echo "Queued record.\n"; exit;
+        enqueueSync($db, $ref, $key, $payload); echo "Queued record.\n"; exit;
     }
     if ($action === 'requeue') {
-        $ref = $argv[2] ?? '';
-        $stmt = $db->prepare("UPDATE sync_records SET status='pending',attempts=0,next_attempt_at=NULL WHERE external_ref=? AND status='failed'");
-        $stmt->bind_param('s', $ref); $stmt->execute();
-        if ($stmt->affected_rows !== 1) { throw new RuntimeException('No failed record with this reference.'); }
+        requeueSync($db, $argv[2] ?? '');
         echo "Requeued record.\n"; exit;
     }
     if ($action !== 'run') { throw new RuntimeException('Usage: php bin/sync.php enqueue REF KEY PAYLOAD | run | requeue REF'); }

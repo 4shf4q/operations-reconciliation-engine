@@ -17,6 +17,11 @@ function checkedCurrency(string $currency): string {
     if (!preg_match('/\A[A-Z]{3}\z/', $currency)) { throw new InvalidArgumentException('Invalid currency'); }
     return $currency;
 }
+/** Only one import or matching run at a time; the lock ends with the connection. */
+function lockReconciliation(mysqli $db): void {
+    $lock=$db->query("SELECT GET_LOCK('portfolio_ops_demo_reconcile',0)")->fetch_row();
+    if ((int)$lock[0] !== 1) { throw new InvalidArgumentException('Another reconciliation process is running'); }
+}
 function importBank(mysqli $db, string $path): void {
     if (!is_file($path) || filesize($path) > 50 * 1024 * 1024) { throw new RuntimeException('CSV missing or exceeds 50 MB'); }
     $dataPath=$db->query('SELECT @@datadir')->fetch_row()[0]; $initialFree=disk_free_space($dataPath);

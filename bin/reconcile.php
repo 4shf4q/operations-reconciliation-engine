@@ -5,8 +5,7 @@ require dirname(__DIR__) . '/reconcile.php';
 if (PHP_SAPI !== 'cli') { exit(1); }
 try {
     $db=database(config(),'portfolio_ops_demo');
-    $lock=$db->query("SELECT GET_LOCK('portfolio_ops_demo_reconcile',0)")->fetch_row();
-    if ((int)$lock[0] !== 1) { throw new RuntimeException('Another reconciliation process is running'); }
+    lockReconciliation($db);
     $action=$argv[1] ?? '';
     if ($action==='import' && isset($argv[2])) { importBank($db,$argv[2]); }
     elseif ($action==='deposit' && count($argv) === 5) {
