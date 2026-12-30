@@ -1,0 +1,26 @@
+# Phase E independent UI and backend review
+
+Reviewed Phase D commit 0727ebd against a23caaa before Phase E implementation changes. This report records the starting evidence; append follow-up results rather than rewriting findings. PHP 8.6.1 CLI with mysqli and curl; MariaDB 10.4.11; only portfolio_ops_demo and portfolio_ops_remote_demo inspected; data directory on D:. The collection table contains 100,000 rows. Free space at inspection: C: 18,721,095,680 bytes and D: 25,187,287,040 bytes. No clean database was created.
+
+## Confirmed gaps from code inspection
+
+| ID | Severity | Location and evidence | Impact and verification plan |
+|---|---|---|---|
+| E01 | High | `public/collections.php` passes branch and customer strings directly to `fputcsv`. CSV quoting does not neutralize a spreadsheet formula. | An untrusted text value beginning with a formula trigger can be interpreted as a formula by a spreadsheet. Neutralize formula-leading text only; preserve numeric amounts. Add focused export tests. |
+| E02 | Medium | `public/collections.php` loops on `mysqli_stmt::fetch()` as a truth value and writes a generic error into the same output on exceptions. | A fetch failure can look like end-of-file or an error can corrupt a partly streamed CSV. Distinguish false from null, log sanitized failures, do not append an HTML message after streaming starts, and document that already-sent bytes cannot be recalled. |
+| E03 | High | `reconcile.php` processes only pending entries; `public/reconciliation.php` explicitly says review entries cannot be resolved. Audit schema has no actor or reason. | Late deposits and review cases cannot be resolved or dismissed with an accountable decision. Implement locked, exact, ambiguity-safe decisions, reasons and actor audit; test duplicates, rollback, races and rechecks. |
+| E04 | Medium | `tests/ui.php` invokes the same matching action as the UI, and that action processes every pending bank row. | Tests can change unrelated demo records. Isolate test fixtures or explicitly prevent a run against pre-existing pending rows. |
+| E05 | Medium | `auth.php` limits wrong logins only with a 500 ms delay and read-only screens are loopback-only rather than authenticated. | Local attempts are not persistently rate limited; document read access scope and introduce bounded login attempts without weakening session and CSRF controls. |
+| E06 | Medium | Asset, inventory and jobs screens state actions/history are CLI-only; `asset_audit` has no actor and there is no persistent job-run table. | Phase E required controls and job history are missing. Add bounded allowlisted actions, audited attribution and job concurrency protection. |
+| E07 | Medium | `bin/setup.php` refuses existing databases and separate schema scripts use CREATE TABLE IF NOT EXISTS without versioned migrations. | Fresh install is non-destructive but existing installations cannot be upgraded reproducibly. Add versioned migrations and test upgrade against the existing dedicated databases. A clean install with other database names requires owner approval and must not be silently substituted. |
+
+## Hypotheses requiring reproduction
+
+- Idempotency keys use a case-insensitive collation and may collide across case variants.
+- A worker that resumes after its two-minute lease could overwrite a later attempt's result.
+- Concurrent remote inserts and concurrent snapshot creation need real parallel local tests; the earlier review did not prove these.
+- CSV or upload failures may leak internal error details through untested branches. Review and reproduce before claiming a defect.
+
+## Existing protections and review scope
+
+Browser actions are dispatched by an allowlist and require sign-in and a session CSRF token; session IDs are regenerated on sign-in. Local read screens are intentionally accessible without sign-in and remain limited to loopback by `guardRequest`; this is a demo access choice, not proof of protection on an incorrectly configured reverse proxy. Apache root deny and public allow depend on AllowOverride. Security and concurrency checks continue during Phase E; untested areas are not marked passed. No code or database writes were made before this review record.
