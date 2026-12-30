@@ -25,3 +25,5 @@ Phase E: Codex reproduced and fixed a stale synchronization worker overwrite and
 Phase E: Codex added and ran a parallel duplicate-delivery API test using two local server processes.
 
 Phase E: Codex implemented and tested job tracking, action actor audits, import-scoped matching, HTTP status recording and parallel snapshot checks; rotated the local demo secret without publishing it.
+
+Phase E: Codex reproduced and fixed the lookup local-access gap and ran simulated-address and loopback HTTP tests.

@@ -11,3 +11,5 @@ Browser screens (Phase D) accept requests only from this computer. The old repor
 Idempotency keys are case-sensitive after migration 005. Distinct keys still cannot reuse a conflicting external reference.
 
 The demo API secret was rotated locally during Phase E; it is not recorded in the repository. Sync attempts retain HTTP status when available, not response bodies or secrets. Stale worker results are superseded.
+
+Lookup rejects non-loopback clients with 403 and malformed UTF-8 with 400.

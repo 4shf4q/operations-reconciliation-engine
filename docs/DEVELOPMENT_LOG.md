@@ -43,3 +43,5 @@ Phase E E09: moved sync claim data capture inside its transaction and guarded fi
 Phase E: added actual parallel local API duplicate-insert test; no live API or extra database used.
 
 Phase E E2/E3: added tracked bounded CLI sync and bank matching, selected-import matching, actor audit, HTTP status, concurrent snapshot and sync-lock tests, malformed-date validation and local API secret rotation. CLI sync uses a filesystem guard rather than a database lock during HTTP. Interrupted runs can leave a running history entry.
+
+Phase E E10: restricted lookup endpoint to loopback and validated UTF-8 after reproducing non-loopback access in a CLI harness.

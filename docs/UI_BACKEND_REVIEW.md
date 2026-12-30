@@ -64,3 +64,7 @@ Versioned migrations 006/007 add HTTP status and actor audit for sync actions/im
 ## Confirmed lookup access gap (before fix)
 
 E10, high when the server is misbound: public/lookup.php did not check REMOTE_ADDR, unlike UI pages and the remote API. A local CLI harness set REMOTE_ADDR to the documentation-only non-loopback address 203.0.113.9 and queried a fictional customer; the endpoint returned customer data. This did not probe another computer. Apache Require local and the prescribed loopback bind are additional protections but do not make this endpoint enforce its own local-only rule. Plan: reject non-loopback clients before lookup and test both rejection and ordinary local lookup.
+
+## E10 follow-up
+
+public/lookup.php now rejects addresses other than 127.0.0.1 and ::1 and rejects invalid UTF-8. php tests/lookup-access.php passed a simulated non-loopback rejection and local lookup; actual loopback HTTP lookup returned 200 and invalid UTF-8 returned 400. No other machine was probed.
