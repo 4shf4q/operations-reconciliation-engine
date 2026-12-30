@@ -49,9 +49,9 @@ The screens and commands share the same functions, so the rules exist once. Sync
 
 ## Setup
 
-You need PHP 8.1 or later with mysqli, curl and mbstring, and a local MySQL or MariaDB server.
+You need PHP 8.1 or later with mysqli, curl and mbstring, and a local MySQL or MariaDB server. No Composer or framework installation is required. On Windows PowerShell, open the project directory and run `php -v`; ensure your selected PHP executable has those extensions (`php -m`).
 
-1. Copy `.env.example` to `.env`. Set the database login and a random `API_SECRET` of at least 32 characters.
+1. In Windows PowerShell, run `Copy-Item .env.example .env`. Edit `.env` with your local database login and a random `API_SECRET` of at least 32 characters.
 2. Create the databases, tables and synthetic data:
 
    ```sh
@@ -83,6 +83,8 @@ Serve only `public/`. Under Apache, the included `.htaccess` files block everyth
 5. **Assets:** open an asset, lend it until a date and return it. The audit history shows who made each change.
 6. **Inventory and jobs:** capture the month twice. The second run changes nothing, and both runs appear in the job history.
 
+See the [reset-free walkthrough](docs/DEMO_WALKTHROUGH.md) and [owner interview guide](docs/OWNER_INTERVIEW_GUIDE.md) for routes, expected results and tradeoffs.
+
 ## Performance
 
 On 100,000 synthetic collections, the median time for the totals and first page fell from 504.9 ms to 55.6 ms after the query was changed (nine warm runs each, on a shared Windows computer). A later independent run measured 108.8 ms, so times vary with load. [Method and all results](docs/FINAL_BENCHMARKS.md)
@@ -98,10 +100,16 @@ php tests/ui.php
 
 `tests/` holds 17 scripts that cover the report, each module, sign-in, the screens, and two processes acting at once. Two need care:
 
-- `tests/ui.php` starts its own server and removes the rows it adds. It stops if bank rows are pending.
+- `tests/ui.php` starts its own server, scopes matching to its own import and removes its own rows. Other integration tests retain fictional records.
 - `tests/sync-worker.php` needs the server started with `DEMO_TEST_MODE=1` and sends every due record. Do not run it together with `tests/ui.php`.
 
 Some tests leave fictional records in the demo databases. [Results](docs/TEST_RESULTS.md)
+
+For every script and the independently rerun results, see [test results](docs/TEST_RESULTS.md). Do not run the worker regression against a normal server or with unrelated due records.
+
+## Troubleshooting
+
+If PHP reports a missing extension, enable it in the selected PHP installation. If setup says a database already exists, preserve it and follow the upgrade instructions instead of resetting it. If sign-in is unavailable, generate login settings as above and restart only your own server. If port 18880 is busy, check the running local server; the sync worker specifically expects the simulator on 18880.
 
 ## Command reference
 

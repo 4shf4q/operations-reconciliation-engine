@@ -51,3 +51,7 @@ Phase E: limited browser matching to 100 while retaining 3,000 for CLI. Sync pro
 Phase E final: recorded verification and limitations. A credential-scan variable collided with PowerShell's automatic variable and a commit command had a variable-colon parser error; both were corrected and rerun without printing secrets. No reset, new database, remote or push.
 
 Phase F (Claude Code), from commit 18bd143: polished the screens after Phase E. Changes are limited to markup, text, CSS, one script for conditional form fields and one icon file. In queries.php only two explanation texts are shorter. Business rules, validation, sign-in, form tokens and tables are unchanged. No backend defect was found. The README was reorganized and three outdated Phase D screenshots were replaced; they remain in Git history. Details: UI_AUDIT.md.
+
+Phase G: Reviewed the changes from a23caaa through c8ac45a, reran regression and local HTTP checks, reviewed migration replay and prepared owner-facing walkthrough, interview guide and appended technical evidence. A browser could not be connected in this session. No application-code fix was made. Clean installation needs separately approved isolated databases. Existing synthetic test fixtures are retained; no reset or publication performed.
+
+Phase G publication scan: 304 reachable blobs, selected credential values/token patterns and private filenames yielded zero matches; selected employer/path indicators and PNG text/EXIF markers yielded none. Scope-limited scan; author metadata and intended public content still need owner review.

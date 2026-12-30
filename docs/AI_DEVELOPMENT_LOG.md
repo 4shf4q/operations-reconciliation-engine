@@ -31,3 +31,5 @@ Phase E: Codex reproduced and fixed the lookup local-access gap and ran simulate
 Phase E: Codex completed the documented backend changes, tests and review evidence. Claude Code is the next independent visual-polish agent; owner contribution and publication approval remain unverified.
 
 Phase F: Claude Code reviewed the screens in headless Chrome, polished them, took the screenshots and rewrote the README. Owner review remains pending.
+
+Phase G: Codex independently reviewed the Phase D–F changes and recorded regression, local HTTP, migration replay and current warm benchmark evidence. Prepared reset-free demo and owner interview guides. Browser interaction and clean installation remain unverified; owner review and publication approval remain pending. No human code contribution is inferred.
