@@ -19,3 +19,5 @@ Phase E: Codex implemented reconciliation review decisions, actor audit and test
 Phase E: Codex added bounded jobs, asset actor audit and inventory controls with tests. Remaining Phase E work is tracked in UI_BACKEND_REVIEW.md.
 
 Phase E: Codex reproduced case-colliding idempotency keys and implemented a migration and tests, plus a persistent sign-in throttle.
+
+Phase E: Codex reproduced and fixed a stale synchronization worker overwrite and tested a controlled two-process interleaving.

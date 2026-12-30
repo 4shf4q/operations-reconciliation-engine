@@ -33,3 +33,5 @@ After the existing module schema commands, run php bin/migrate.php to apply vers
 After module schemas, php bin/migrate.php applies 002_job_history and 003_inventory_action_audit. Signed-in users can change an asset assignment and add inventory items. The jobs screen can run bounded asset expiry (100 per run) and the monthly snapshot, recording the actor, status, counts and sanitized error. Sync remains CLI-only; no scheduler is installed.
 
 Sign-in is rate limited across local sessions: five failed attempts lock it for one minute. Run php bin/migrate.php after module schemas to apply login and idempotency changes.
+
+Synchronization finalization checks the claimed attempt and generation so a late worker cannot replace a newer result.

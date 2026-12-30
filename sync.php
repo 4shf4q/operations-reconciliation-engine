@@ -16,3 +16,27 @@ function requeueSync(mysqli $db, string $reference): void
     $stmt->bind_param('s', $reference); $stmt->execute();
     if ($stmt->affected_rows !== 1) { throw new InvalidArgumentException('No failed record with this reference.'); }
 }
+
+/** Complete only the exact still-current attempt, even after a lease expires or a record is requeued. */
+function finalizeSyncAttempt(mysqli $db, int $id, int $attemptId, int $generation, string $result, ?int $remoteId): bool
+{
+    if (!in_array($result, ['success','retry','rejected'], true) || ($result === 'success' && ($remoteId === null || $remoteId < 1))) { throw new InvalidArgumentException('Invalid synchronization result.'); }
+    $db->begin_transaction();
+    try {
+        $stmt=$db->prepare('SELECT status,attempts FROM sync_records WHERE id=? FOR UPDATE'); $stmt->bind_param('i',$id); $stmt->execute(); $record=$stmt->get_result()->fetch_assoc();
+        $stmt=$db->prepare('SELECT MAX(id) AS id FROM sync_attempts WHERE record_id=?'); $stmt->bind_param('i',$id); $stmt->execute(); $latest=(int)$stmt->get_result()->fetch_assoc()['id'];
+        if (!$record || $record['status'] !== 'pending' || (int)$record['attempts'] !== $generation || $latest !== $attemptId) {
+            $stale='superseded'; $stmt=$db->prepare("UPDATE sync_attempts SET result=? WHERE id=? AND record_id=? AND result='in_progress'"); $stmt->bind_param('sii',$stale,$attemptId,$id); $stmt->execute(); $db->commit(); return false;
+        }
+        $stmt=$db->prepare("UPDATE sync_attempts SET result=? WHERE id=? AND record_id=? AND result='in_progress'"); $stmt->bind_param('sii',$result,$attemptId,$id); $stmt->execute();
+        if ($stmt->affected_rows !== 1) { throw new RuntimeException('Synchronization attempt is no longer active.'); }
+        if ($result==='success') {
+            $stmt=$db->prepare("UPDATE sync_records SET status='synced',remote_id=?,next_attempt_at=NULL WHERE id=?"); $stmt->bind_param('ii',$remoteId,$id);
+        } elseif ($result==='rejected' || $generation>=5) {
+            $stmt=$db->prepare("UPDATE sync_records SET status='failed',next_attempt_at=NULL WHERE id=?"); $stmt->bind_param('i',$id);
+        } else {
+            $delay=min(3600,30*(2**($generation-1))); $stmt=$db->prepare('UPDATE sync_records SET next_attempt_at=DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? SECOND) WHERE id=?'); $stmt->bind_param('ii',$delay,$id);
+        }
+        $stmt->execute(); $db->commit(); return true;
+    } catch (Throwable $e) { $db->rollback(); throw $e; }
+}

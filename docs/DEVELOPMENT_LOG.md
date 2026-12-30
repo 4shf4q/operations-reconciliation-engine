@@ -37,3 +37,5 @@ Phase E E03: added non-destructive migration 001_review_decisions, locked review
 Phase E E2 partial: added migrations 002/003, jobs.php and bin/jobs.php, bounded job history/UI, signed-in asset changes with actor audit and audited inventory creation/snapshot controls. Existing CLI sync/matching jobs are not yet covered by the new job history.
 
 Phase E E05/E08: added persistent login rate limiting and case-sensitive idempotency key collations after reproducing the collision. No other database was used.
+
+Phase E E09: moved sync claim data capture inside its transaction and guarded finalization by row status, generation and latest attempt ID. Stale attempt audit becomes superseded. No DB locks are held during HTTP.

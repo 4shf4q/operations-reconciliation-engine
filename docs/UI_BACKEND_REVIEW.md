@@ -48,3 +48,7 @@ Migration 004 and auth.php add a transactional shared five-attempt, one-minute l
 ## Confirmed stale-worker update vulnerability (before fix)
 
 E09, high: bin/sync.php claims a record but final UPDATE statements identify it only by id. A controlled single-process SQL interleaving on one retained synthetic fixture simulated an expired first lease, second claim, second success, then late first failure; final state became failed with remote_id 123 and attempts 2. This reproduces the SQL overwrite, not a real timed multi-process HTTP race. Plan: bind finalization to the exact claimed attempt generation under transaction, reject stale finalizations and test an actual concurrent process interleaving.
+
+## E09 follow-up
+
+Sync finalization now locks the local record and accepts only the current attempt ID and captured generation; a stale result is marked superseded. The claimed record is read before the claim transaction ends. php tests/sync-lease.php coordinated two local processes and preserved the newer success against a late stale rejection; its synthetic fixture remains. The timeout, malformed response, unauthorized and requeue worker regression passed on temporary port 18884 with zero due records beforehand. This is a controlled interleaving, not a network partition or full lease-duration wait.

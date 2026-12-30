@@ -17,3 +17,5 @@ Migration 001_review_decisions creates bank_review_decisions and records its ver
 Migration 002 adds job_runs and asset_audit_actors; browser asset changes record the signed-in actor in the same transaction as the asset audit. Migration 003 adds inventory_action_audit; browser item creation and actor audit are transactional. Job history records running, successful and failed executions for the bounded asset-expiry and inventory-snapshot jobs; a process interruption can leave a running row. Existing CLI sync and matching commands are not yet recorded in job_runs.
 
 Migration 004 adds a shared persistent login throttle. Migration 005 changes the local and remote idempotency key columns to utf8mb4_bin, preserving existing values and treating ASCII case variants as distinct. Existing external-reference uniqueness remains case-insensitive.
+
+A synchronization completion must match both its captured attempt count and the newest attempt ID under a row lock; stale results are marked superseded. This protects a newer claim and a reset/requeue from a late worker.

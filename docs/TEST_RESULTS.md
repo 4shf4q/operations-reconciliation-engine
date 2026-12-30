@@ -37,3 +37,5 @@ Phase E review: php bin/migrate.php applied 001_review_decisions and a second ru
 Phase E jobs/assets/inventory: php tests/jobs.php passed isolated history, failure, repeat and lock checks. php tests/assets.php and php tests/inventory.php passed actor-audit checks. php tests/ui.php passed authenticated asset and inventory actions, actor audit and CSRF checks; snapshot job confirmation was checked without changing the current monthly snapshot. Migrations 002 and 003 applied to the dedicated demo database.
 
 Phase E security: php tests/auth.php passed persistent throttle lockout and recovery; php tests/sync.php passed duplicate/conflict and case-distinct key checks; php tests/ui.php passed login/session/CSRF and UI checks. Migrations 004/005 applied and reran successfully.
+
+Phase E stale lease: php tests/sync-lease.php passed a coordinated two-process stale finalization with one fictional fixture retained. tests/sync-worker.php passed timeout, malformed response, unauthorized, invalid request and requeue against a temporary local port 18884 test server; no due records existed before the run.

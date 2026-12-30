@@ -24,8 +24,9 @@ try {
         $db->begin_transaction();
         $claim = $db->prepare("UPDATE sync_records SET attempts=attempts+1,next_attempt_at=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 2 MINUTE) WHERE id=? AND status='pending' AND attempts < 5 AND (next_attempt_at IS NULL OR next_attempt_at<=UTC_TIMESTAMP())");
         $claim->bind_param('i', $id); $claim->execute(); if ($claim->affected_rows !== 1) { $db->rollback(); continue; }
-        $stmt=$db->prepare("INSERT INTO sync_attempts (record_id,attempted_at,result) VALUES (?,UTC_TIMESTAMP(),'in_progress')"); $stmt->bind_param('i',$id); $stmt->execute(); $attemptId=$db->insert_id; $db->commit();
+        $stmt=$db->prepare("INSERT INTO sync_attempts (record_id,attempted_at,result) VALUES (?,UTC_TIMESTAMP(),'in_progress')"); $stmt->bind_param('i',$id); $stmt->execute(); $attemptId=$db->insert_id;
         $stmt = $db->prepare('SELECT external_ref,idempotency_key,payload,attempts FROM sync_records WHERE id=?'); $stmt->bind_param('i', $id); $stmt->execute(); $record=$stmt->get_result()->fetch_assoc();
+        $db->commit();
         $payload = json_encode(['external_ref'=>$record['external_ref'],'idempotency_key'=>$record['idempotency_key'],'payload'=>$record['payload']], JSON_THROW_ON_ERROR);
         $curl = curl_init('http://127.0.0.1:18880/remote.php');
         $headers = ['Content-Type: application/json','X-API-Secret: ' . $secret];
@@ -36,16 +37,8 @@ try {
         $response = is_string($body) ? json_decode($body,true) : null;
         $success = $status === 200 && is_array($response) && isset($response['id'],$response['external_ref']) && is_int($response['id']) && $response['id'] > 0 && $response['external_ref'] === $record['external_ref'];
         $result = $success ? 'success' : ($status === 400 || $status === 409 ? 'rejected' : 'retry');
-        $db->begin_transaction();
-        $stmt=$db->prepare('UPDATE sync_attempts SET result=? WHERE id=?'); $stmt->bind_param('si',$result,$attemptId); $stmt->execute();
-        if ($success) {
-            $remoteId=$response['id']; $stmt=$db->prepare("UPDATE sync_records SET status='synced',remote_id=?,next_attempt_at=NULL WHERE id=?"); $stmt->bind_param('ii',$remoteId,$id);
-        } elseif ($result === 'rejected' || (int)$record['attempts'] >= 5) {
-            $stmt=$db->prepare("UPDATE sync_records SET status='failed',next_attempt_at=NULL WHERE id=?"); $stmt->bind_param('i',$id);
-        } else {
-            $delay = min(3600, 30 * (2 ** ((int)$record['attempts'] - 1))); $stmt=$db->prepare('UPDATE sync_records SET next_attempt_at=DATE_ADD(UTC_TIMESTAMP(), INTERVAL ? SECOND) WHERE id=?'); $stmt->bind_param('ii',$delay,$id);
-        }
-        $stmt->execute(); $db->commit();
+        $remoteId = $success ? $response['id'] : null;
+        if (!finalizeSyncAttempt($db,$id,(int)$attemptId,(int)$record['attempts'],$result,$remoteId)) { $result='superseded'; }
         echo "Record $id: $result\n";
     }
 } catch (Throwable $e) { if (isset($db)) { $db->rollback(); } fwrite(STDERR, $e->getMessage() . PHP_EOL); exit(1); }
