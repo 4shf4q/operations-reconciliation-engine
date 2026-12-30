@@ -46,7 +46,8 @@ page('Overview', 'overview', 'Collections, synchronization, bank matching, asset
         <section class="panel">
             <div class="panel-head"><h2>Bank reconciliation</h2><?= textLink('reconciliation.php', 'Open reconciliation') ?></div>
             <?php if ($bank === null || $bank === []) { emptyState($bank === null ? 'This module is not set up.' : 'No bank rows have been imported.'); }
-            else { splitBar('Bank rows by status', ['Verified' => ['part-good', $bank['verified'] ?? 0], 'Review' => ['part-warn', $bank['review'] ?? 0], 'Pending' => ['part-info', $bank['pending'] ?? 0]]); } ?>
+            else { splitBar('Bank rows by status', ['Verified' => ['part-good', $bank['verified'] ?? 0], 'Review' => ['part-warn', $bank['review'] ?? 0], 'Pending' => ['part-info', $bank['pending'] ?? 0], 'Dismissed' => ['part-plain', $bank['dismissed'] ?? 0]]);
+                echo '<p class="muted">', ($bank['review'] ?? 0) > 0 ? countText($bank['review']) . ' rows need a decision. ' . textLink('reconciliation.php?status=review', 'Review them') : 'No rows need a decision.', '</p>'; } ?>
         </section>
         <section class="panel">
             <div class="panel-head"><h2>Latest job activity</h2><?= textLink('jobs.php', 'Open scheduled jobs') ?></div>

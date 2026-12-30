@@ -79,8 +79,8 @@ function bankEntryPage(mysqli $db, array $filters, int $page, int $perPage): arr
 function bankEntryReason(array $entry): string
 {
     if ($entry['status'] === 'pending') { return 'Waiting for the next matching run.'; }
-    if ($entry['status'] === 'dismissed') { return 'Dismissed by an authorized reviewer; see review decisions.'; }
-    if ($entry['status'] === 'verified') { return 'Reference, currency and amount match deposit ' . $entry['deposit_id'] . '.'; }
+    if ($entry['status'] === 'dismissed') { return 'Dismissed by a reviewer.'; }
+    if ($entry['status'] === 'verified') { return 'Exact match with deposit ' . $entry['deposit_id'] . '.'; }
     if ($entry['reference'] === null) { return 'The bank row has no reference.'; }
     if ((int) $entry['same_reference'] > 1) { return 'The reference appears in ' . $entry['same_reference'] . ' bank rows.'; }
     if ((int) $entry['deposits'] === 0) { return 'No deposit has this reference.'; }

@@ -130,6 +130,8 @@ try {
     $stmt = $db->prepare("INSERT INTO deposits (reference,currency,amount,status,created_at) VALUES (?,'USD',1.00,'pending',UTC_TIMESTAMP())");
     $stmt->bind_param('s', $bankReference); $stmt->execute(); $depositId = $db->insert_id;
     $entry = selectRows($db, 'SELECT id FROM bank_entries WHERE reference=?', [$bankReference])[0]['id'];
+    checkUi(str_contains(request("reconciliation.php?entry=$entry")['body'], '<option value="' . $entry . '" selected>'), 'Decide link selects the row');
+    checkUi(request('reconciliation.php?entry=x')['status'] === 400, 'Invalid entry');
     checkUi(request('reconciliation.php', ['action'=>'review','entry_id'=>$entry,'decision'=>'verify','deposit_id'=>$depositId,'reason'=>'Exact test'])['status'] === 403, 'Review requires CSRF');
     checkUi(str_contains(act('reconciliation.php', ['action'=>'review','entry_id'=>$entry,'decision'=>'verify','deposit_id'=>$depositId,'reason'=>'Exact test']), 'Review decision recorded'), 'Review decision');
     checkUi(selectRows($db, 'SELECT COUNT(*) AS n FROM bank_review_decisions WHERE bank_entry_id=? AND actor=?', [$entry,'tester'])[0]['n'] == 1, 'Review audit actor');
@@ -137,7 +139,8 @@ try {
     // Asset and inventory actions require a valid signed-in session and CSRF token.
     $assetName='UI asset '.bin2hex(random_bytes(6));
     $stmt=$db->prepare("INSERT INTO assets (name,holder) VALUES (?,'Original')"); $stmt->bind_param('s',$assetName); $stmt->execute(); $assetId=$db->insert_id;
-    $assetPath="assets.php?id=$assetId";
+    $assetPath="assets.php?id=$assetId"; $form=request($assetPath)['body'];
+    checkUi(str_contains($form,'value="transfer"') && !str_contains($form,'value="extend"'),'Only possible asset actions');
     checkUi(request($assetPath,['action'=>'asset-action','asset_id'=>$assetId,'operation'=>'assign','holder'=>'Test'])['status']===403,'Asset CSRF');
     checkUi(str_contains(act($assetPath,['action'=>'asset-action','asset_id'=>$assetId,'operation'=>'assign','holder'=>' Test holder ']),'Asset action recorded'),'Asset assignment');
     checkUi(selectRows($db,'SELECT x.actor FROM asset_audit a JOIN asset_audit_actors x ON x.asset_audit_id=a.id WHERE a.asset_id=?',[$assetId])[0]['actor']==='tester','Asset actor');

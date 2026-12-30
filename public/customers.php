@@ -11,7 +11,8 @@ function customerDetail(mysqli $db, int $id, int $page): void
     $customer = selectRows($db, 'SELECT id, name FROM customers WHERE id=?', [$id])[0] ?? throw new PageError('This customer does not exist.', 404);
     $summary = selectRows($db, 'SELECT COUNT(*) AS n, COALESCE(SUM(amount),0) AS total, MIN(business_date) AS first, MAX(business_date) AS latest FROM collections WHERE customer_id=?', [$id])[0];
     $rows = selectRows($db, 'SELECT c.id, c.business_date, b.name AS branch, c.status, c.method, c.amount FROM collections c LEFT JOIN branches b ON b.id=c.branch_id WHERE c.customer_id=? ORDER BY c.business_date DESC, c.id DESC LIMIT ? OFFSET ?', [$id, PAGE_ROWS, ($page - 1) * PAGE_ROWS]);
-    echo '<p>', textLink('customers.php', 'All customers'), '</p><section class="tiles" aria-label="Customer totals">';
+    backLink('customers.php', 'All customers');
+    echo '<section class="tiles" aria-label="Customer totals">';
     tile('Customer', $customer['name'], 'ID ' . $customer['id']);
     tile('Collections', countText($summary['n']), $summary['first'] === null ? '' : $summary['first'] . ' to ' . $summary['latest']);
     tile('Total amount', money($summary['total']));

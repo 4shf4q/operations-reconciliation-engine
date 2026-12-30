@@ -6,10 +6,11 @@ require dirname(__DIR__) . '/ui.php';
 
 const MODULE_TABLES = [
     'Collections' => ['branches', 'customers', 'collections'],
-    'Synchronization' => ['sync_records', 'sync_attempts'],
-    'Reconciliation' => ['deposits', 'bank_imports', 'bank_entries', 'reconciliation_audit'],
-    'Assets' => ['assets', 'asset_transfers', 'asset_audit'],
-    'Inventory' => ['inventory_items', 'inventory_snapshots', 'inventory_snapshot_counts'],
+    'Synchronization' => ['sync_records', 'sync_attempts', 'sync_action_audit'],
+    'Reconciliation' => ['deposits', 'bank_imports', 'bank_entries', 'reconciliation_audit', 'bank_review_decisions', 'bank_import_actors'],
+    'Assets' => ['assets', 'asset_transfers', 'asset_audit', 'asset_audit_actors'],
+    'Inventory' => ['inventory_items', 'inventory_snapshots', 'inventory_snapshot_counts', 'inventory_action_audit'],
+    'Jobs and sign-in' => ['job_runs', 'login_throttle'],
 ];
 
 /** @return array{0: ?mysqli, 1: string} connection and status */
@@ -33,6 +34,7 @@ page('System health', 'health', 'What this page could check just now. It never s
         ['Failure simulation', h(getenv('DEMO_TEST_MODE') === '1' ? 'On' : 'Off'), 'Used only by the automated tests'],
     ];
     ?>
+    <div class="columns">
     <section class="panel"><h2>Environment</h2><?php table('Environment checks', ['Check' => '', 'Status' => '', 'Detail' => ''], $rows); ?></section>
     <section class="panel">
         <h2>Module tables</h2>
@@ -41,5 +43,6 @@ page('System health', 'health', 'What this page could check just now. It never s
             table('Module tables', ['Module' => '', 'Status' => '', 'Tables found' => 'num'], array_map(fn ($module, $tables) => [h($module), badge(array_diff($tables, $existing) === [] ? 'ok' : 'not set up'), count(array_intersect($tables, $existing)) . ' of ' . count($tables)], array_keys(MODULE_TABLES), MODULE_TABLES));
         } ?>
     </section>
+    </div>
     <?php
 });

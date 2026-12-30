@@ -32,6 +32,7 @@ const ICONS = [
     'info' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5v.5',
     'cross' => 'M6 6l12 12M18 6L6 18',
     'menu' => 'M4 7h16M4 12h16M4 17h16',
+    'back' => 'M19 12H5M11 6l-6 6 6 6',
     'download' => 'M12 4v11M7 11l5 5 5-5M4 20h16',
     'search' => 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5',
 ];
@@ -39,9 +40,10 @@ const ICONS = [
 /** Status text => [badge color, icon]. The text is always shown next to the color. */
 const STATUS_STYLES = [
     'posted' => ['good', 'check'], 'synced' => ['good', 'check'], 'success' => ['good', 'check'], 'verified' => ['good', 'check'], 'ok' => ['good', 'check'], 'returned' => ['good', 'check'],
-    'pending' => ['info', 'clock'], 'in progress' => ['info', 'clock'], 'temporary' => ['info', 'clock'], 'active' => ['info', 'clock'],
+    'pending' => ['info', 'clock'], 'in progress' => ['info', 'clock'], 'temporary' => ['info', 'clock'], 'active' => ['info', 'clock'], 'running' => ['info', 'clock'],
     'review' => ['warn', 'alert'], 'retry' => ['warn', 'alert'], 'overdue' => ['warn', 'alert'], 'not set up' => ['warn', 'alert'],
     'failed' => ['bad', 'cross'], 'rejected' => ['bad', 'cross'], 'unavailable' => ['bad', 'cross'],
+    'dismissed' => ['plain', 'cross'],
 ];
 
 function h(?string $text): string
@@ -57,7 +59,7 @@ function icon(string $name): string
 function badge(string $status): string
 {
     [$color, $icon] = STATUS_STYLES[$status] ?? ['plain', 'info'];
-    return '<span class="badge badge-' . $color . '">' . icon($icon) . h(ucfirst($status)) . '</span>';
+    return '<span class="badge badge-' . $color . '">' . icon($icon) . h($status === 'ok' ? 'OK' : ucfirst($status)) . '</span>';
 }
 
 /** Groups thousands without converting the decimal string to a float. */
@@ -80,6 +82,11 @@ function utcTime(?string $time): string
 function textLink(string $url, string $text): string
 {
     return '<a href="' . h($url) . '">' . h($text) . '</a>';
+}
+
+function backLink(string $url, string $text): void
+{
+    echo '<p><a class="back" href="', h($url), '">', icon('back'), h($text), '</a></p>';
 }
 
 function queryText(string $key, int $maximum = 100): string
@@ -206,7 +213,7 @@ function page(string $title, string $active, string $intro, callable $body): voi
         [$status, $error] = [$e->getCode(), $e->getMessage()];
     } catch (mysqli_sql_exception $e) {
         logError($e);
-        [$status, $error] = $e->getCode() === 1146 ? [503, 'The tables for this module do not exist yet. Run its schema command from README.md.'] : [500, 'The database could not complete this request.'];
+        [$status, $error] = $e->getCode() === 1146 ? [503, 'The tables for this module do not exist yet. Run its schema command and php bin/migrate.php, as described in README.md.'] : [500, 'The database could not complete this request.'];
     } catch (Throwable $e) {
         logError($e);
         [$status, $error] = [500, 'This page could not be loaded.'];

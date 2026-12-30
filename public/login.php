@@ -17,7 +17,7 @@ page('Sign in', '', 'Needed only for actions that change demo data. All screens 
         notice('error', '<p>The name or password is wrong.</p>');
     }
     ?>
-    <section class="panel">
+    <section class="panel panel-narrow">
         <form method="post" class="form">
             <?php csrfField('login') ?>
             <label>Name<input name="user" autocomplete="username" required></label>

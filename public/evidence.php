@@ -9,8 +9,8 @@ page('Technical evidence', 'evidence', 'How the project works, what was measured
         <h2>Architecture</h2>
         <ol class="steps">
             <li><strong>Browser screens</strong> are plain PHP in <code>public/</code>. They read one page of data at a time.</li>
-            <li><strong>Module functions</strong> (<code>report.php</code>, <code>sync.php</code>, <code>reconcile.php</code>, <code>assets.php</code>, <code>inventory.php</code>) hold the rules. Screens and commands share them.</li>
-            <li><strong>Command-line jobs</strong> in <code>bin/</code> do the long work. The browser never starts a command.</li>
+            <li><strong>Module functions</strong> (<code>report.php</code>, <code>sync.php</code>, <code>reconcile.php</code>, <code>assets.php</code>, <code>inventory.php</code>, <code>jobs.php</code>) hold the rules. Screens and commands share them.</li>
+            <li><strong>Command-line jobs</strong> in <code>bin/</code> do the long work. The browser can run small, limited jobs, but never a command.</li>
             <li><strong>System A database</strong> stores all modules. <strong>System B</strong> is a simulated API with its own database on the same computer.</li>
         </ol>
     </section>
@@ -33,6 +33,8 @@ page('Technical evidence', 'evidence', 'How the project works, what was measured
                 <li>Report queries sorted every matching row.</li>
                 <li>A wrong API secret failed records for good. It is now retried, and failed records can be requeued.</li>
                 <li>The database could change invalid text without an error. Strict mode now rejects it.</li>
+                <li>A late worker could overwrite a newer synchronization result. It is now ignored.</li>
+                <li>Spreadsheet formulas in exported text are now neutralized.</li>
             </ul>
         </section>
         <section class="panel">
@@ -40,10 +42,12 @@ page('Technical evidence', 'evidence', 'How the project works, what was measured
             <ul class="steps">
                 <li>Report filters, injection attempts, totals, paging and query plans</li>
                 <li>Idempotent delivery, timeout after commit, malformed answers and requeue</li>
-                <li>Exact matching, duplicates, mismatches and repeated runs</li>
+                <li>Exact matching, review decisions and two reviewers at once</li>
+                <li>Two processes sending, synchronizing and capturing snapshots together</li>
                 <li>Asset expiry, extension, return and reassignment</li>
                 <li>UTC month boundaries and unchangeable snapshots</li>
-                <li>Screens, sign-in, form tokens, uploads and error pages</li>
+                <li>Job history, limits and failures</li>
+                <li>Screens, sign-in limits, form tokens, uploads and error pages</li>
             </ul>
         </section>
     </div>
@@ -51,15 +55,16 @@ page('Technical evidence', 'evidence', 'How the project works, what was measured
         <h2>Known limits</h2>
         <ul class="steps">
             <li>This is a local demo with synthetic data. It has not been prepared for production use.</li>
-            <li>Bank rows in review cannot be resolved yet, and late deposits are not matched again automatically.</li>
-            <li>Job runs are not stored, so failed or empty runs are not visible.</li>
-            <li>Parallel remote inserts, simultaneous snapshots and cold-cache times have not been tested.</li>
+            <li>No scheduler is installed. Late deposits are matched only when someone runs a recheck.</li>
+            <li>A job that is interrupted stays marked as running.</li>
+            <li>The tests with two processes cover chosen moments, not every possible order of events.</li>
+            <li>Cold-cache times and a fresh installation in new databases have not been tested.</li>
             <li>Totals read every matching row and deep pages still sort, so both slow down as data grows.</li>
         </ul>
     </section>
     <section class="panel">
         <h2>Contributions</h2>
-        <p>Codex wrote the first version and its verification report. Claude Code reviewed and optimized it and built these screens. Both are AI tools. The project owner set the goals; the owner's review is still pending.</p>
+        <p>Codex wrote the first version and its verification report. Claude Code reviewed and optimized it and built these screens. Codex then added review decisions, job history and audited actions, and Claude Code polished the interface. Both are AI tools. The project owner set the goals; the owner's review is still pending.</p>
     </section>
     <?php
 });

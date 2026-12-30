@@ -49,7 +49,7 @@ function syncDetail(mysqli $db, int $id): void
     $remote = selectRows(database(config(), 'portfolio_ops_remote_demo'), 'SELECT id, payload_hash, created_at FROM received_records WHERE external_ref=?', [$record['external_ref']])[0] ?? null;
     $payload = mb_substr(preg_replace('/[^\P{C}\n\t]/u', '?', $record['payload']) ?? '', 0, 500);
     ?>
-    <p><?= textLink('sync.php', 'All records') ?></p>
+    <?php backLink('sync.php', 'All records') ?>
     <div class="columns">
         <section class="panel">
             <div class="panel-head"><h2>System A record</h2><?= badge($record['status']) ?></div>
@@ -77,8 +77,8 @@ function syncDetail(mysqli $db, int $id): void
     </div>
     <section class="panel">
         <h2>Attempts</h2>
-        <?php table('Attempts, newest first', ['Time (UTC)' => 'nowrap', 'Result' => '', 'HTTP' => '', 'Meaning' => ''], array_map(fn ($row) => [utcTime($row['attempted_at']), badge(str_replace('_', ' ', $row['result'])), h((string)($row['http_status'] ?? '-')), h(ATTEMPT_MEANING[$row['result']] ?? '')], $attempts), 'This record has not been sent yet.'); ?>
-        <p class="muted">The HTTP status is stored when available; response bodies and secrets are not stored.</p>
+        <?php table('Attempts, newest first', ['Time (UTC)' => 'nowrap', 'Result' => '', 'HTTP status' => 'nowrap', 'Meaning' => ''], array_map(fn ($row) => [utcTime($row['attempted_at']), badge(str_replace('_', ' ', $row['result'])), h((string)($row['http_status'] ?? '-')), h(ATTEMPT_MEANING[$row['result']] ?? '')], $attempts), 'This record has not been sent yet.'); ?>
+        <p class="muted">A dash means that no HTTP status was stored. Response bodies and secrets are never stored.</p>
     </section>
     <?php if ($record['status'] === 'failed'): ?>
     <section class="panel">
@@ -109,7 +109,7 @@ page('API synchronization', 'sync', 'System A sends each record to a simulated S
     </section>
     <section class="panel">
         <h2>Queue</h2>
-        <form method="get" class="filters"><?php selectField('status', 'Status', ['pending', 'synced', 'failed'], $status) ?><button class="primary">Apply filter</button></form>
+        <form method="get" class="filters"><?php selectField('status', 'Status', ['pending', 'synced', 'failed'], $status) ?><button class="primary">Apply filter</button><?php if ($status !== ''): ?><a class="button" href="sync.php">Clear</a><?php endif ?></form>
         <?php
         table('Synchronization records, newest first', ['Reference' => 'break', 'Status' => '', 'Attempts' => 'num', 'Remote ID' => 'num', 'Next attempt (UTC)' => 'nowrap', 'Created (UTC)' => 'nowrap'],
             array_map(fn ($row) => [textLink('sync.php?id=' . $row['id'], $row['external_ref']), badge($row['status']), h((string) $row['attempts']), h((string) ($row['remote_id'] ?? '-')), nextStep($row), utcTime($row['created_at'])], $records), 'No records with this status.');

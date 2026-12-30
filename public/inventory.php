@@ -30,12 +30,6 @@ page('Inventory', 'inventory', 'Item counts by status now, compared with the sto
     }
     $latest = reset($snapshots) ?: null;
     ?>
-    <section class="panel"><h2>Inventory actions</h2>
-        <?php if (currentUser() === null) { signInHint('change inventory'); } else { ?>
-        <form method="post" class="form"><?php csrfField('add') ?><label>Item name<input name="name" maxlength="100" required></label><label>Status<select name="status"><?php foreach (INVENTORY_STATUSES as $value): ?><option value="<?= h($value) ?>"><?= h(ucfirst($value)) ?></option><?php endforeach ?></select></label><div><button class="primary">Add item</button></div></form>
-        <form method="post" class="form"><?php csrfField('snapshot') ?><label class="check"><input type="checkbox" name="confirm" value="yes" required>Capture this month if not already recorded.</label><div><button>Capture snapshot</button></div></form>
-        <?php } ?>
-    </section>
     <section class="panel">
         <div class="panel-head"><h2>Now and the latest snapshot</h2><p><?= $latest === null ? 'No snapshot has been captured yet.' : 'Snapshot of ' . h(substr((string) array_key_first($snapshots), 0, 7)) . ', captured ' . utcTime($latest['captured_at']) . ' UTC.' ?></p></div>
         <?php
@@ -52,9 +46,30 @@ page('Inventory', 'inventory', 'Item counts by status now, compared with the sto
         <div class="panel-head"><h2>Monthly snapshots</h2><p>Up to twelve months.</p></div>
         <?php table('Monthly snapshots, newest first', ['Month' => 'nowrap', 'Available' => 'num', 'Assigned' => 'num', 'Repair' => 'num', 'Retired' => 'num', 'Captured (UTC)' => 'nowrap'],
             array_map(fn ($month, $row) => [h(substr($month, 0, 7)), ...array_map(fn ($status) => countText($row[$status] ?? 0), INVENTORY_STATUSES), utcTime($row['captured_at'])], array_keys($snapshots), $snapshots), 'No snapshot has been captured yet.'); ?>
-        <p>The first run in a UTC month stores the counts at that moment, even if it runs late. Later runs in the same month change nothing, and a missed month is never filled in afterwards.</p>
-        <p>Snapshots can also be captured from the command line:</p>
-        <pre><code>php bin/inventory.php snapshot</code></pre>
     </section>
+    <div class="columns">
+        <section class="panel">
+            <div class="panel-head"><h2>Add an item</h2><p>The new item changes the counts for now, not the stored snapshots.</p></div>
+            <?php if (currentUser() === null) { signInHint('add an item'); } else { ?>
+            <form method="post" class="form">
+                <?php csrfField('add') ?>
+                <label>Item name<input name="name" maxlength="100" required></label>
+                <label>Status<select name="status"><?php foreach (INVENTORY_STATUSES as $value): ?><option value="<?= h($value) ?>"><?= h(ucfirst($value)) ?></option><?php endforeach ?></select></label>
+                <div><button class="primary">Add item</button></div>
+            </form>
+            <?php } ?>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Capture this month</h2><p>The first run in a UTC month stores the counts at that moment, even if it runs late. Later runs in the same month change nothing, and a missed month is never filled in afterwards.</p></div>
+            <?php if (currentUser() === null) { signInHint('capture a snapshot'); } else { ?>
+            <form method="post" class="form">
+                <?php csrfField('snapshot') ?>
+                <label class="check"><input type="checkbox" name="confirm" value="yes" required>Capture the counts for <?= gmdate('F Y') ?>.</label>
+                <div><button class="primary">Capture snapshot</button></div>
+            </form>
+            <?php } ?>
+            <details><summary>Command-line equivalent</summary><pre><code>php bin/inventory.php snapshot</code></pre></details>
+        </section>
+    </div>
     <?php
 });

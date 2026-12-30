@@ -16,10 +16,27 @@ for (const form of document.querySelectorAll('form')) {
         if (!button || form.hasAttribute('data-download')) return;
         const label = button.innerHTML;
         button.setAttribute('aria-busy', 'true');
+        button.style.minWidth = button.offsetWidth + 'px';
         button.textContent = 'Working...';
         setTimeout(() => { button.disabled = true; });
         addEventListener('pageshow', () => { button.disabled = false; button.removeAttribute('aria-busy'); button.innerHTML = label; }, { once: true });
     });
+}
+
+// Show only the fields that the selected action needs. The server checks them again.
+for (const choice of document.querySelectorAll('select[data-switch]')) {
+    const update = () => {
+        for (const label of choice.form.querySelectorAll('[data-for]')) {
+            const field = label.querySelector('input, select');
+            const needed = label.dataset.for.split(' ').includes(choice.value);
+            label.hidden = !needed;
+            field.disabled = !needed;
+            field.required = needed;
+        }
+    };
+    choice.addEventListener('change', update);
+    addEventListener('pageshow', update);
+    update();
 }
 
 // Customer lookup: three characters, debounced, late answers ignored
