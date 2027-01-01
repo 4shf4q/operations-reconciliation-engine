@@ -23,7 +23,7 @@ page('Technical evidence', 'evidence', 'How the project works, what was measured
             ['One month, first page, HTTP', '5', '115.5', '17.2'],
             ['CSV of 50,000 rows, HTTP', '5', '950.8', '293.9'],
         ]); ?>
-        <p>The optimized query reads collections in date order through an existing index. The old one started from branches and sorted every match. A new covering index was tested and rejected, because it made reads and inserts slower. A later independent run of the optimized query had a median of 108.8 ms, so times vary with load.</p>
+        <p>The optimized query reads collections in date order through an existing index. The old one started from branches and sorted every match. A new covering index was tested and rejected, because it made reads and inserts slower. Two later runs of the optimized query alone had medians of 108.8 ms and 163.2 ms, so times vary with load. The gain is specific to MariaDB: on MySQL 9.7.4 the change made no measurable difference.</p>
     </section>
     <div class="columns">
         <section class="panel">
@@ -58,7 +58,7 @@ page('Technical evidence', 'evidence', 'How the project works, what was measured
             <li>No scheduler is installed. Late deposits are matched only when someone runs a recheck.</li>
             <li>A job that is interrupted stays marked as running.</li>
             <li>The tests with two processes cover chosen moments, not every possible order of events.</li>
-            <li>Cold-cache times and a fresh installation in new databases have not been tested.</li>
+            <li>Cold-cache times have not been tested.</li>
             <li>Totals read every matching row and deep pages still sort, so both slow down as data grows.</li>
         </ul>
     </section>

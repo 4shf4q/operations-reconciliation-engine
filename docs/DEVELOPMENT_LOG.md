@@ -55,3 +55,5 @@ Phase F (Claude Code), from commit 18bd143: polished the screens after Phase E. 
 Phase G: Reviewed the changes from a23caaa through c8ac45a, reran regression and local HTTP checks, reviewed migration replay and prepared owner-facing walkthrough, interview guide and appended technical evidence. A browser could not be connected in this session. No application-code fix was made. Clean installation needs separately approved isolated databases. Existing synthetic test fixtures are retained; no reset or publication performed.
 
 Phase G publication scan: 304 reachable blobs, selected credential values/token patterns and private filenames yielded zero matches; selected employer/path indicators and PNG text/EXIF markers yielded none. Scope-limited scan; author metadata and intended public content still need owner review.
+
+Phase H (Claude Code): quoted the reserved column name `row_number`, requested the traditional `EXPLAIN` format and limited one plan check to MariaDB. Business rules, report SQL and table structure are unchanged, so existing installations need no migration. Extended `.gitignore` and removed the private interview guide from the tracked files.

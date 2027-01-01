@@ -33,3 +33,5 @@ Phase E: Codex completed the documented backend changes, tests and review eviden
 Phase F: Claude Code reviewed the screens in headless Chrome, polished them, took the screenshots and rewrote the README. Owner review remains pending.
 
 Phase G: Codex independently reviewed the Phase D–F changes and recorded regression, local HTTP, migration replay and current warm benchmark evidence. Prepared reset-free demo and owner interview guides. Browser interaction and clean installation remain unverified; owner review and publication approval remain pending. No human code contribution is inferred.
+
+Phase H: Claude Code audited the project before publication, tested fresh installations, fixed the installation on MySQL, and corrected the README and reports. The owner asked for these corrections. Owner code review remains pending.

@@ -48,6 +48,8 @@ Claude's comparison used nine alternating warm runs on the same 100,000 collecti
 
 ## Setup and reproduction
 
+> These steps describe Phase C and are kept as history. They leave out the later migrations and demo data. Use the Setup section of the README instead.
+
 1. Install PHP 8.x with mysqli and curl and an existing local MySQL/MariaDB server. Copy `.env.example` to `.env`, configure local-only credentials and a random API secret of at least 32 characters. Never commit `.env`.
 2. On a fresh environment only, `php bin/setup.php` creates the two named demo databases and applies the core schema. `php bin/seed.php` adds 10,000 collections and 14,000 customers. Setup refuses pre-existing databases; do not reset them.
 3. Run `php bin/sync-schema.php`, `php bin/reconcile-schema.php`, `php bin/asset-schema.php` and `php bin/inventory-schema.php` for module tables. Serve only `php -S 127.0.0.1:8000 -t public`.
@@ -88,3 +90,25 @@ An independent interactive browser was unavailable in this session. Source for t
 Before publication the owner must review the UI and code, attribution, public content and Git author name/email, choose the destination and explicitly approve publishing. No remote, push or release tag was created in Phase G. Existing baseline and optimized tags remain in place.
 
 Selected publication scan: 304 reachable historical blobs checked for current demo credential values and common token/private-key patterns; zero matches. Reachable path names contained no ignored instruction/handover, `.env`, database or dump names in the selected patterns. Tracked text scan found no selected employer/path/private-key indicators; eight PNGs had no searched text/EXIF metadata markers. These limited checks do not guarantee absence of other secrets, personal metadata or sensitive content. Commit author identity is present in Git metadata and needs owner review.
+
+## Phase H pre-publication audit (2027-01-01)
+
+AI-assisted audit and corrections by Claude Code, which also wrote part of this project. Statements in earlier sections that a fresh installation was not tested, or that refer to an owner interview guide in `docs/`, describe the state at that time. The guide is a private note and is no longer part of the current tree.
+
+**Installation.** The README steps were run from empty databases on two private, temporary servers, without touching the existing demo databases.
+
+- MariaDB 12.3.4: passed.
+- MySQL 9.7.4: failed at first. `row_number` is a reserved word there and was not quoted, so `reconcile-schema.php`, `migrate.php` and `demo-seed.php` stopped. The column is now quoted, and the installation passes.
+
+**Tests.** All 17 scripts pass on both servers. Two corrections were needed for MySQL: `EXPLAIN` now requests the traditional format, and the check that totals read only `collections` applies to MariaDB only. MySQL keeps the two unused joins in its plan. One run of `tests/jobs.php` failed while other scripts ran at the same time, because they share the reconciliation lock; it passed alone.
+
+**Benchmark.** `php bin/benchmark.php`, three alternating rounds of three warm runs, 100,000 collections, PHP 8.6.1:
+
+| Server | Baseline median ms (range) | Current median ms (range) |
+|---|---:|---:|
+| MariaDB 12.3.4 | 533.0 (489.5-909.7) | 46.6 (39.4-82.4) |
+| MySQL 9.7.4 | 188.3 (177.9-280.2) | 186.4 (171.6-272.8) |
+
+The improvement from the join change therefore applies to MariaDB. It made no measurable difference on this MySQL server. The cause was not investigated further.
+
+**Publication scan.** No credential, key, employer name or private path was found in the patch text of all 43 commits by pattern search. This does not prove that nothing sensitive exists. Owner review and approval remain pending.

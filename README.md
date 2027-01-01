@@ -1,6 +1,6 @@
 # Operations & Reconciliation Engine
 
-A small operations back office in plain PHP and MySQL: collection reporting, API synchronization, bank reconciliation, asset assignments and inventory snapshots.
+A small operations back office in plain PHP with MariaDB or MySQL: collection reporting, API synchronization, bank reconciliation, asset assignments and inventory snapshots.
 
 This is an independent portfolio project, built with AI assistance (Codex and Claude Code) and synthetic data only. It is not production code. [How AI was used](docs/AI_DEVELOPMENT_LOG.md)
 
@@ -49,7 +49,7 @@ The screens and commands share the same functions, so the rules exist once. Sync
 
 ## Setup
 
-You need PHP 8.1 or later with mysqli, curl and mbstring, and a local MySQL or MariaDB server. No Composer or framework installation is required. On Windows PowerShell, open the project directory and run `php -v`; ensure your selected PHP executable has those extensions (`php -m`).
+You need PHP 8.1 or later with mysqli, curl and mbstring, and a local MariaDB or MySQL server. The installation was tested on MariaDB 12.3.4 and MySQL 9.7.4. The seed needs at least 6 GB free on the database drive and stops if PHP cannot read the free space there, which can happen when the database runs in a container. No Composer or framework installation is required. On Windows PowerShell, open the project directory and run `php -v`; ensure your selected PHP executable has those extensions (`php -m`).
 
 1. In Windows PowerShell, run `Copy-Item .env.example .env`. Edit `.env` with your local database login and a random `API_SECRET` of at least 32 characters.
 2. Create the databases, tables and synthetic data:
@@ -68,7 +68,7 @@ You need PHP 8.1 or later with mysqli, curl and mbstring, and a local MySQL or M
 3. Run `php bin/create-login.php NAME` and put the two printed values in `.env`.
 4. Start `php -S 127.0.0.1:18880 -t public` and open <http://127.0.0.1:18880>.
 
-Setup creates only the two demo databases and refuses to touch existing ones. The seed commands refuse tables that already contain data. A complete installation from empty databases has not been retested since the later migrations were added.
+Setup creates only the two demo databases and refuses to touch existing ones. The seed commands refuse tables that already contain data. On 2027-01-01 these steps were repeated from empty databases on both servers, and all test scripts passed.
 
 `seed.php` creates 10,000 collections. For the 100,000 used in the measurements, also run `php bin/benchmark-seed.php`.
 
@@ -81,17 +81,19 @@ Serve only `public/`. Under Apache, the included `.htaccess` files block everyth
 3. **Synchronization:** sign in, queue a record, run `php bin/sync.php run` and open the record to compare both systems.
 4. **Bank reconciliation:** filter by Review. Each row says why it was not matched. Select Decide to verify it against its deposit or dismiss it with a reason.
 5. **Assets:** open an asset, lend it until a date and return it. The audit history shows who made each change.
-6. **Inventory and jobs:** capture the month twice. The second run changes nothing, and both runs appear in the job history.
+6. **Inventory and jobs:** capture the month. The demo seed already captured it, so the counts do not change, and the run appears in the job history.
 
-See the [reset-free walkthrough](docs/DEMO_WALKTHROUGH.md) and [owner interview guide](docs/OWNER_INTERVIEW_GUIDE.md) for routes, expected results and tradeoffs.
+See the [reset-free walkthrough](docs/DEMO_WALKTHROUGH.md) for routes and expected results.
 
 ## Performance
 
-On 100,000 synthetic collections, the median time for the totals and first page fell from 504.9 ms to 55.6 ms after the query was changed (nine warm runs each, on a shared Windows computer). A later independent run measured 108.8 ms, so times vary with load. [Method and all results](docs/FINAL_BENCHMARKS.md)
+On 100,000 synthetic collections, the median time for the totals and first page fell from 504.9 ms to 55.6 ms after the query was changed (nine warm runs each, MariaDB 10.4, on a shared Windows computer). A repeat on MariaDB 12.3.4 fell from 533.0 ms to 46.6 ms. Two later runs of the optimized code alone, on the first server, had medians of 108.8 ms and 163.2 ms, so times vary with load.
+
+The gain is specific to MariaDB. On MySQL 9.7.4 the same change made no measurable difference (188.3 ms before, 186.4 ms after). [Method and all results](docs/FINAL_BENCHMARKS.md)
 
 ## Tests
 
-Keep the server from step 4 running for the synchronization tests.
+Keep the server from step 4 running for the synchronization tests. Run the scripts one at a time, because some share a database lock.
 
 ```sh
 php tests/run.php
@@ -134,3 +136,7 @@ If PHP reports a missing extension, enable it in the selected PHP installation. 
 - Only Chrome was used to check the screens. No screen reader was tested.
 
 More detail: [database](docs/DATABASE.md), [API](docs/API_DOCUMENTATION.md), [code review](docs/CODE_REVIEW.md), [optimization](docs/OPTIMIZATION_REPORT.md), [interface checks](docs/UI_AUDIT.md), [backend verification](docs/PHASE_E_VERIFICATION.md).
+
+## License
+
+[MIT](LICENSE)

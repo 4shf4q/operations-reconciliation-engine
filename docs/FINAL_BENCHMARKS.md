@@ -70,3 +70,5 @@ It made reads and writes slower here, so it was not added. The cause was not inv
 - Cold cache was not measured, because clearing it would affect other applications on the shared server.
 - Totals still scan every matching row, and deep pages still sort. Both grow with the data.
 - Parallel users and tables above 100,000 rows were not tested.
+
+- Added 2027-01-01: these results are for MariaDB. On MySQL 9.7.4 the same change made no measurable difference. See Phase H in FINAL_TECHNICAL_REPORT.md.

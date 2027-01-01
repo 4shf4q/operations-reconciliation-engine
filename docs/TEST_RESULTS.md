@@ -1,5 +1,11 @@
 # Test results
 
+**Current result, 2027-01-01:** all 17 test scripts pass after a fresh installation on MariaDB 12.3.4 (PHP 8.6.1) and on MySQL 9.7.4 (PHP 8.1.34). Details: Phase H in [the technical report](FINAL_TECHNICAL_REPORT.md).
+
+The rest of this file is a log in the order of the work. Early entries describe the state at that time.
+
+## Log
+
 No application tests have been run. Test runner is pending.
 
 Bootstrap check: PHP lint passed for config.php, public/index.php and tests/run.php. php tests/run.php passed its UTC timezone check. No functional tests exist yet.
