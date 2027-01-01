@@ -55,7 +55,7 @@ Claude's comparison used nine alternating warm runs on the same 100,000 collecti
 3. Run `php bin/sync-schema.php`, `php bin/reconcile-schema.php`, `php bin/asset-schema.php` and `php bin/inventory-schema.php` for module tables. Serve only `php -S 127.0.0.1:8000 -t public`.
 4. Run `php tests/run.php`, `php tests/reconcile.php`, `php tests/assets.php`, `php tests/inventory.php`. For sync tests use an isolated test-mode local server and understand they write synthetic records and process due queue entries; see README. `php bin/benchmark.php` reproduces the warm query measurement against the current dataset. `php bin/benchmark-seed.php` only extends the original seed when exactly 10,000 collections exist and stops at 100,000; check disk limits and existing rows first.
 
-## Owner interview briefing
+## Technical Summary
 
 - **SQL indexes:** `bin/schema.sql` defines the date/ID ordering index and customer-name index. `report.php` binds filters and orders by date and ID. A LEFT JOIN permits the optimizer to start at the collection index under the enforced relationship constraints. Totals still scan; deep offsets still cost work. `php bin/benchmark.php` prints plans and timings.
 - **Lookup:** `public/lookup.php` performs an escaped, parameterized prefix search after three characters, with a 100-row limit and stable order. `public/index.php` debounces requests and discards stale responses. This avoids rendering 14,000 options at load time.
