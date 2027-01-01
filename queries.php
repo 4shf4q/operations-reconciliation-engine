@@ -69,7 +69,7 @@ function customerPage(mysqli $db, string $prefix, int $page, int $perPage): arra
 function bankEntryPage(mysqli $db, array $filters, int $page, int $perPage): array
 {
     [$where, $values] = whereEqual($filters);
-    return pagedRows($db, "e.id, e.import_id, e.row_number, e.business_date, e.reference, e.currency, e.amount, e.status, e.deposit_id,
+    return pagedRows($db, "e.id, e.import_id, e.`row_number`, e.business_date, e.reference, e.currency, e.amount, e.status, e.deposit_id,
         (SELECT COUNT(*) FROM bank_entries x WHERE x.reference=e.reference) AS same_reference,
         (SELECT COUNT(*) FROM deposits d WHERE d.reference=e.reference) AS deposits,
         (SELECT CONCAT_WS('|',d.currency,d.amount,d.status) FROM deposits d WHERE d.reference=e.reference ORDER BY d.id LIMIT 1) AS first_deposit", "bank_entries e WHERE $where", 'e.id DESC', $values, $page, $perPage);

@@ -7,7 +7,7 @@ function checkReconcile(bool $ok,string $message): void { if (!$ok) { throw new 
 $db=database(config(),'portfolio_ops_demo');
 $db->query('CREATE TEMPORARY TABLE deposits (id INT AUTO_INCREMENT PRIMARY KEY, reference VARCHAR(100), currency CHAR(3), amount DECIMAL(12,2), status VARCHAR(20)) ENGINE=InnoDB');
 $db->query('CREATE TEMPORARY TABLE bank_imports (id INT AUTO_INCREMENT PRIMARY KEY, content_hash CHAR(64) UNIQUE, imported_at DATETIME) ENGINE=InnoDB');
-$db->query("CREATE TEMPORARY TABLE bank_entries (id INT AUTO_INCREMENT PRIMARY KEY, import_id INT, row_number INT, reference VARCHAR(100), currency CHAR(3), amount DECIMAL(12,2), business_date DATE, status VARCHAR(20) DEFAULT 'pending', deposit_id INT UNIQUE) ENGINE=InnoDB");
+$db->query("CREATE TEMPORARY TABLE bank_entries (id INT AUTO_INCREMENT PRIMARY KEY, import_id INT, `row_number` INT, reference VARCHAR(100), currency CHAR(3), amount DECIMAL(12,2), business_date DATE, status VARCHAR(20) DEFAULT 'pending', deposit_id INT UNIQUE) ENGINE=InnoDB");
 $db->query('CREATE TEMPORARY TABLE reconciliation_audit (id INT AUTO_INCREMENT PRIMARY KEY, bank_entry_id INT, deposit_id INT NULL, action VARCHAR(30), created_at DATETIME) ENGINE=InnoDB');
 $db->query("INSERT INTO deposits (reference,currency,amount,status) VALUES ('MATCH1','USD',10.00,'pending'),('AMOUNT1','USD',11.00,'pending'),('CURRENCY1','USD',12.00,'pending'),('AMBIG1','USD',13.00,'pending'),('AMBIG1','USD',13.00,'pending'),('DUP1','USD',14.00,'pending')");
 $path=tempnam(sys_get_temp_dir(),'ops_test_');

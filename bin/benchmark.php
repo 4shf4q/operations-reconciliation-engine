@@ -7,7 +7,7 @@ $db=database(config(),'portfolio_ops_demo');
 echo 'PHP ',PHP_VERSION,'; MariaDB/MySQL ',$db->server_info,PHP_EOL;
 echo 'Collections ',$db->query('SELECT COUNT(*) FROM collections')->fetch_row()[0],'; customers ',$db->query('SELECT COUNT(*) FROM customers')->fetch_row()[0],PHP_EOL;
 $filters=reportFilters(['status'=>'posted']); $select='SELECT c.id, c.business_date, b.name AS branch, u.name AS customer, c.status, c.method, c.amount';
-foreach (["page"=>["EXPLAIN $select",true],"totals"=>["EXPLAIN SELECT COUNT(*) AS count, COALESCE(SUM(c.amount),0) AS total",false]] as $name=>[$explain,$paged]) {
+foreach (["page"=>["EXPLAIN FORMAT=TRADITIONAL $select",true],"totals"=>["EXPLAIN FORMAT=TRADITIONAL SELECT COUNT(*) AS count, COALESCE(SUM(c.amount),0) AS total",false]] as $name=>[$explain,$paged]) {
     echo "EXPLAIN posted $name:\n"; $r=reportStatement($db,$filters,$explain,$paged)->get_result(); while ($row=$r->fetch_assoc()) { echo json_encode($row),PHP_EOL; }
 }
 for ($i=0;$i<4;$i++) {

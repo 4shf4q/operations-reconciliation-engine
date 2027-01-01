@@ -33,7 +33,7 @@ function importBank(mysqli $db, string $path, ?string $actor = null): void {
         $header=fgetcsv($file, 4096, ',', '"', '');
         if ($header !== ['date','reference','currency','amount']) { throw new InvalidArgumentException('Invalid CSV header'); }
         $stmt=$db->prepare('INSERT INTO bank_imports (content_hash,imported_at) VALUES (?,UTC_TIMESTAMP())'); $stmt->bind_param('s',$hash); $stmt->execute(); $importId=$db->insert_id;
-        $stmt=$db->prepare('INSERT INTO bank_entries (import_id,row_number,reference,currency,amount,business_date) VALUES (?,?,?,?,?,?)'); $line=1;
+        $stmt=$db->prepare('INSERT INTO bank_entries (import_id,`row_number`,reference,currency,amount,business_date) VALUES (?,?,?,?,?,?)'); $line=1;
         while (($row=fgetcsv($file,4096,',','"','')) !== false) {
             $line++; if (count($row)!==4) { throw new InvalidArgumentException("Invalid row $line"); }
             [$date,$reference,$currency,$amount]=$row;

@@ -120,7 +120,7 @@ try {
     $testImport=selectRows($db, 'SELECT import_id FROM bank_entries WHERE reference=?', [$bankReference])[0]['import_id'];
     $sentinelHash=hash('sha256','sentinel_'.bin2hex(random_bytes(12)));
     $stmt=$db->prepare('INSERT INTO bank_imports (content_hash,imported_at) VALUES (?,UTC_TIMESTAMP())'); $stmt->bind_param('s',$sentinelHash); $stmt->execute(); $sentinelImport=$db->insert_id;
-    $stmt=$db->prepare("INSERT INTO bank_entries (import_id,row_number,reference,currency,amount,business_date,status) VALUES (?,1,'SENTINEL','USD',1.00,'2024-01-01','pending')"); $stmt->bind_param('i',$sentinelImport); $stmt->execute();
+    $stmt=$db->prepare("INSERT INTO bank_entries (import_id,`row_number`,reference,currency,amount,business_date,status) VALUES (?,1,'SENTINEL','USD',1.00,'2024-01-01','pending')"); $stmt->bind_param('i',$sentinelImport); $stmt->execute();
     checkUi(str_contains(act('reconciliation.php', ['action' => 'match']), 'Tick the confirmation box'), 'Matching needs confirmation');
     checkUi(str_contains(act('reconciliation.php', ['action' => 'match', 'confirm' => 'yes', 'import_id' => (string)$testImport]), 'bank rows processed'), 'Matching');
     checkUi(selectRows($db,"SELECT status FROM bank_entries WHERE import_id=?",[$sentinelImport])[0]['status']==='pending','Other pending import remains unchanged');

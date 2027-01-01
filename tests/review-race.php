@@ -11,7 +11,7 @@ if (($argv[1] ?? '') === '--worker') {
 }
 $reference='RACE'.strtoupper(bin2hex(random_bytes(8))); $hash=hash('sha256',$reference);
 $stmt=$db->prepare('INSERT INTO bank_imports (content_hash,imported_at) VALUES (?,UTC_TIMESTAMP())'); $stmt->bind_param('s',$hash); $stmt->execute(); $import=$db->insert_id;
-$stmt=$db->prepare("INSERT INTO bank_entries (import_id,row_number,reference,currency,amount,business_date,status) VALUES (?,1,?,'USD',11.00,'2024-01-01','review')"); $stmt->bind_param('is',$import,$reference); $stmt->execute(); $entry=$db->insert_id;
+$stmt=$db->prepare("INSERT INTO bank_entries (import_id,`row_number`,reference,currency,amount,business_date,status) VALUES (?,1,?,'USD',11.00,'2024-01-01','review')"); $stmt->bind_param('is',$import,$reference); $stmt->execute(); $entry=$db->insert_id;
 $stmt=$db->prepare("INSERT INTO deposits (reference,currency,amount,status,created_at) VALUES (?,'USD',11.00,'pending',UTC_TIMESTAMP())"); $stmt->bind_param('s',$reference); $stmt->execute(); $deposit=$db->insert_id;
 $command=[PHP_BINARY,__FILE__,'--worker',(string)$entry,(string)$deposit]; $spec=[1=>['pipe','w'],2=>['pipe','w']];
 $first=proc_open($command,$spec,$pipes1); $second=proc_open($command,$spec,$pipes2);
