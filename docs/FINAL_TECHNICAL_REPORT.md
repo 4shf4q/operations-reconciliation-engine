@@ -112,3 +112,21 @@ AI-assisted audit and corrections by Claude Code, which also wrote part of this 
 The improvement from the join change therefore applies to MariaDB. It made no measurable difference on this MySQL server. The cause was not investigated further.
 
 **Publication scan.** No credential, key, employer name or private path was found in the patch text of all 43 commits by pattern search. This does not prove that nothing sensitive exists. Owner review and approval remain pending.
+
+## Git history privacy rewrite (2027-01-01)
+
+At the owner's request, Claude Code rewrote the Git history while the repository was private.
+
+- **Email:** the owner's personal email address in author, committer and tagger fields was replaced with a GitHub noreply address.
+- **Private note:** `docs/OWNER_INTERVIEW_GUIDE.md` was removed from every commit. Some earlier entries still mention it by name.
+- **Commit references:** rewriting changes every commit hash, so hashes quoted in the documents were updated to the matching rewritten commits.
+
+Author names, dates, commit messages and commit order were kept. A commit-by-commit comparison of the 46 original and rewritten commits found no other differences in the files. The tags `v0.1-baseline` and `v0.2-optimized` mark the same versions as before. The development history, AI attribution, benchmark results and rejected approaches were not removed.
+
+Statements in earlier sections that commit metadata contains a personal email, or that no remote or push exists, describe the state at that time.
+
+## Source code ownership declaration
+
+The owner declares: "I confirm that no proprietary source code was copied from my employer's projects into this portfolio. The portfolio is a standalone demonstration using synthetic data and general business workflows inspired by my professional experience."
+
+This is the owner's own statement. A limited similarity check by Claude Code found no copied application code, but it was not a formal intellectual property audit and does not independently prove the statement.

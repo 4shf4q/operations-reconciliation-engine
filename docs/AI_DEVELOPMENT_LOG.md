@@ -35,3 +35,5 @@ Phase F: Claude Code reviewed the screens in headless Chrome, polished them, too
 Phase G: Codex independently reviewed the Phase D–F changes and recorded regression, local HTTP, migration replay and current warm benchmark evidence. Prepared reset-free demo and owner interview guides. Browser interaction and clean installation remain unverified; owner review and publication approval remain pending. No human code contribution is inferred.
 
 Phase H: Claude Code audited the project before publication, tested fresh installations, fixed the installation on MySQL, and corrected the README and reports. The owner asked for these corrections. Owner code review remains pending.
+
+Privacy rewrite: Claude Code rewrote the Git history at the owner's request to remove a personal email address and a private note. AI attribution was kept. Owner code review remains pending.

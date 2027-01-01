@@ -5,4 +5,5 @@
 - Phase F visual polish: completed; see docs/UI_AUDIT.md.
 - Phase G release verification: core checks and release evidence complete; independent browser interaction and clean installation remain untested. See docs/FINAL_TECHNICAL_REPORT.md.
 - Phase H pre-publication audit: fresh installation tested and corrected on MariaDB and MySQL. See docs/FINAL_TECHNICAL_REPORT.md.
-- Owner review and explicit publication approval: pending. No remote or push has been created.
+- Privacy rewrite of the Git history: completed on 2027-01-01. See docs/FINAL_TECHNICAL_REPORT.md.
+- Owner review and explicit publication approval: pending. The repository is in a private GitHub remote. It has not been made public.

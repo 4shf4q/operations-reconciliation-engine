@@ -4,6 +4,8 @@ A small operations back office in plain PHP with MariaDB or MySQL: collection re
 
 This is an independent portfolio project, built with AI assistance (Codex and Claude Code) and synthetic data only. It is not production code. [How AI was used](docs/AI_DEVELOPMENT_LOG.md)
 
+The owner declares that no proprietary source code was copied from an employer's projects. [Declaration and its limits](docs/FINAL_TECHNICAL_REPORT.md#source-code-ownership-declaration)
+
 ![Overview screen with key figures and collections by month](docs/screenshots/overview-1440.png)
 
 ## Features
