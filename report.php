@@ -26,11 +26,14 @@ function reportFilters(array $input): array
 
 function reportStatement(mysqli $db, array $filters, string $select, bool $paged = false, int $limit = 50, int $offset = 0): mysqli_stmt
 {
-    $sql = $select . ' FROM collections c LEFT JOIN branches b ON b.id=c.branch_id LEFT JOIN customers u ON u.id=c.customer_id WHERE 1=1';
+    $where = ' WHERE 1=1';
     $values = [];
     foreach (['from' => 'c.business_date >= ?', 'to' => 'c.business_date <= ?', 'status' => 'c.status = ?', 'method' => 'c.method = ?'] as $key => $clause) {
-        if (isset($filters[$key])) { $sql .= ' AND ' . $clause; $values[] = $filters[$key]; }
+        if (isset($filters[$key])) { $where .= ' AND ' . $clause; $values[] = $filters[$key]; }
     }
+    // Totals use no branch or customer column. MySQL does not drop unused joins itself.
+    $joins = preg_match('/\b[bu]\./', $select . $where) ? ' LEFT JOIN branches b ON b.id=c.branch_id LEFT JOIN customers u ON u.id=c.customer_id' : '';
+    $sql = $select . ' FROM collections c' . $joins . $where;
     if ($paged) { $sql .= ' ORDER BY c.business_date DESC, c.id DESC LIMIT ? OFFSET ?'; $values[] = $limit; $values[] = $offset; }
     elseif (str_starts_with($select, 'SELECT c.')) { $sql .= ' ORDER BY c.business_date DESC, c.id DESC'; }
     $stmt = $db->prepare($sql);

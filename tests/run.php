@@ -34,7 +34,15 @@ check($sum === 1775, 'Export query totals');
 $plan = reportStatement($db,$filters,"EXPLAIN FORMAT=TRADITIONAL $select",true)->get_result()->fetch_all(MYSQLI_ASSOC);
 check($plan[0]["table"] === "c", "Page query must start from collections");
 $plan = reportStatement($db,$filters,"EXPLAIN FORMAT=TRADITIONAL SELECT COUNT(*), SUM(c.amount)")->get_result()->fetch_all(MYSQLI_ASSOC);
-// MariaDB removes the unused joins from the totals query; MySQL keeps them as primary key lookups.
-check($plan[0]["table"] === "c", "Totals query must start from collections");
-if (str_contains($db->server_info, "MariaDB")) { check(count($plan) === 1, "Totals must read collections only on MariaDB"); }
-echo "UTC, filter validation, injection, totals, ordering, pagination, empty results, export query and query plans passed.\n";
+check(count($plan) === 1 && $plan[0]["table"] === "c", "Totals must read collections only");
+$totals = 'SELECT COUNT(*) AS count, COALESCE(SUM(c.amount),0) AS total';
+$none = reportStatement($db,reportFilters(['from'=>'2025-01-01']),$totals)->get_result()->fetch_assoc();
+check((int)$none['count'] === 0 && (float)$none['total'] === 0.0, 'Empty totals');
+// The real table forbids missing and NULL relations. Totals and rows must still agree if they occur.
+$db->query("INSERT INTO collections VALUES (4,99,1,'2024-02-01','posted','cash',3.00),(5,1,NULL,'2024-02-02','posted','cash',4.00)");
+$orphans = reportFilters(['from'=>'2024-02-01']);
+$rows = reportStatement($db,$orphans,$select)->get_result()->fetch_all(MYSQLI_ASSOC);
+$total = reportStatement($db,$orphans,$totals)->get_result()->fetch_assoc();
+check(count($rows) === 2 && (int)$total['count'] === 2 && $total['total'] === '7.00', 'Missing related records');
+check($rows[0]['customer'] === null && $rows[0]['branch'] === 'A' && $rows[1]['branch'] === null && $rows[1]['customer'] === 'Test', 'Missing related names');
+echo "UTC, filter validation, injection, totals, ordering, pagination, empty results, missing related records, export query and query plans passed.\n";
