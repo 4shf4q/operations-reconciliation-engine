@@ -1,6 +1,6 @@
 # Optimization report
 
-Corrections made after the independent review in CODE_REVIEW.md. The review and the changes are AI-assisted work by Claude Code, not owner corrections. Measurements are in FINAL_BENCHMARKS.md.
+Corrections made after the independent review in CODE_REVIEW.md. The review and the changes are AI-assisted work by Claude Code. Measurements are in FINAL_BENCHMARKS.md.
 
 | Finding | Before | After | Evidence | Commit |
 |---|---|---|---|---|

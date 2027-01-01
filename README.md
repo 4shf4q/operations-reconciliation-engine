@@ -2,9 +2,7 @@
 
 A small operations back office in plain PHP with MariaDB or MySQL: collection reporting, API synchronization, bank reconciliation, asset assignments and inventory snapshots.
 
-This is an independent portfolio project, built with AI assistance (Codex and Claude Code) and synthetic data only. It is not production code. [How AI was used](docs/AI_DEVELOPMENT_LOG.md)
-
-The owner declares that no proprietary source code was copied from an employer's projects. [Declaration and its limits](docs/FINAL_TECHNICAL_REPORT.md#source-code-ownership-declaration)
+This is an independent portfolio project. It was developed with OpenAI Codex and Claude Code, uses synthetic data only and is not production code. [How it was built](#how-it-was-built)
 
 ![Overview screen with key figures and collections by month](docs/screenshots/overview-1440.png)
 
@@ -29,7 +27,7 @@ The interface uses local CSS, JavaScript and SVG and loads nothing from other se
 |---|---|
 | ![Bank rows that need a decision, with reasons](docs/screenshots/reconciliation-1440.png) | ![Assets with temporary and overdue assignments](docs/screenshots/assets-1440.png) |
 
-| Inventory | Overview on a phone |
+| Inventory | Overview at phone width |
 |---|---|
 | ![Inventory counts and snapshots](docs/screenshots/inventory-1440.png) | <img src="docs/screenshots/overview-390.png" alt="Overview at 390 pixels" width="260"> |
 
@@ -48,6 +46,14 @@ flowchart LR
 ```
 
 The screens and commands share the same functions, so the rules exist once. Synchronization runs only from the command line because it can take minutes.
+
+## How it was built
+
+- **Requirements:** the project owner set the goals, scope and working rules, and approved the later optimization and release steps.
+- **Implementation:** OpenAI Codex and Claude Code wrote the code, tests and documentation, and reviewed each other's work. The [AI development log](docs/AI_DEVELOPMENT_LOG.md) shows which tool did what.
+- **Testing:** 17 automated test scripts check the behavior. The AI tools wrote and ran them, so a passing test is not a human code review.
+
+The technical report states the current [review status](docs/FINAL_TECHNICAL_REPORT.md#review-status) and the owner's [source code declaration](docs/FINAL_TECHNICAL_REPORT.md#source-code-ownership-declaration).
 
 ## Setup
 
@@ -115,15 +121,13 @@ php tests/ui.php
 `tests/` holds 17 scripts that cover the report, each module, sign-in, the screens, and two processes acting at once. Two need care:
 
 - `tests/ui.php` starts its own server, scopes matching to its own import and removes its own rows. Other integration tests retain fictional records.
-- `tests/sync-worker.php` needs the server started with `DEMO_TEST_MODE=1` and sends every due record. Do not run it together with `tests/ui.php`.
+- `tests/sync-worker.php` needs the server started with `DEMO_TEST_MODE=1` and sends every due record. Do not run it against a normal server, with unrelated due records, or together with `tests/ui.php`.
 
-Some tests leave fictional records in the demo databases. [Results](docs/TEST_RESULTS.md)
-
-For every script and the independently rerun results, see [test results](docs/TEST_RESULTS.md). Do not run the worker regression against a normal server or with unrelated due records.
+Results of every script: [test results](docs/TEST_RESULTS.md).
 
 ## Troubleshooting
 
-If PHP reports a missing extension, enable it in the selected PHP installation. If setup says a database already exists, preserve it and follow the upgrade instructions instead of resetting it. If sign-in is unavailable, generate login settings as above and restart only your own server. If port 18880 is busy, check the running local server; the sync worker specifically expects the simulator on 18880.
+If PHP reports a missing extension, enable it in the selected PHP installation. If setup says a database already exists, keep it. To upgrade an existing installation, run the four `*-schema.php` commands and `php bin/migrate.php` from step 2; they create only what is missing. If sign-in is unavailable, generate login settings as above and restart only your own server. If port 18880 is busy, check the running local server; the sync worker specifically expects the simulator on 18880.
 
 ## Command reference
 
@@ -147,7 +151,7 @@ If PHP reports a missing extension, enable it in the selected PHP installation. 
 - Totals read every matching row and deep pages still sort, so both slow down as data grows.
 - Only Chrome was used to check the screens. No screen reader was tested.
 
-More detail: [optimizer comparison](docs/DATABASE_OPTIMIZER_COMPARISON.md), [database](docs/DATABASE.md), [API](docs/API_DOCUMENTATION.md), [code review](docs/CODE_REVIEW.md), [optimization](docs/OPTIMIZATION_REPORT.md), [interface checks](docs/UI_AUDIT.md), [backend verification](docs/PHASE_E_VERIFICATION.md).
+More detail: [technical report](docs/FINAL_TECHNICAL_REPORT.md), [optimizer comparison](docs/DATABASE_OPTIMIZER_COMPARISON.md), [database](docs/DATABASE.md), [API](docs/API_DOCUMENTATION.md), [code review](docs/CODE_REVIEW.md), [optimization](docs/OPTIMIZATION_REPORT.md), [interface checks](docs/UI_AUDIT.md), [backend verification](docs/PHASE_E_VERIFICATION.md).
 
 ## License
 

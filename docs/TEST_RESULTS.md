@@ -1,6 +1,6 @@
 # Test results
 
-**Current result, 2027-01-01:** all 17 test scripts pass after a fresh installation on MariaDB 12.3.4 (PHP 8.6.1) and on MySQL 9.7.4 (PHP 8.1.34). Details: Phase H in [the technical report](FINAL_TECHNICAL_REPORT.md).
+**Current result, 2027-01-02:** all 17 test scripts pass after a fresh installation on MariaDB 12.3.4 and on MySQL 9.7.4, with PHP 8.6.1. Details: the last entry below. On 2027-01-01 the installation was also tested on MySQL with PHP 8.1.34; see Phase H in [the technical report](FINAL_TECHNICAL_REPORT.md).
 
 The rest of this file is a log in the order of the work. Early entries describe the state at that time.
 

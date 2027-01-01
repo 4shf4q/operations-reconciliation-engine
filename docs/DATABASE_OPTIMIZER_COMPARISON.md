@@ -1,6 +1,6 @@
 # Why the report optimization helped MariaDB but not MySQL
 
-Investigation and change by Claude Code, 2027-01-02, at the owner's request and with the owner's approval. The change is in commit `639b5a5`. The owner's own code review is still pending.
+Investigation and change by Claude Code, 2027-01-02, at the owner's request and with the owner's approval. The change is in commit `639b5a5`.
 
 In this document, "baseline" is `v0.1-baseline` (inner joins) and "optimized" is `v0.2-optimized` (`LEFT JOIN`). "Conditional join" is the new change.
 

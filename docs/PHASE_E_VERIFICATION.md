@@ -1,6 +1,6 @@
 # Phase E backend completion and verification
 
-Phase D started at a23caaa and ended at 0727ebd. Independent pre-fix findings: docs/UI_BACKEND_REVIEW.md (initial commit 42fa09b, subsequent E08, E09 and E10 recorded before fixes). Existing baseline and optimized tags and evidence remain unchanged. No owner publication approval, remote or push.
+Phase D started at a23caaa and ended at 0727ebd. Independent pre-fix findings: docs/UI_BACKEND_REVIEW.md (initial commit 42fa09b, subsequent E08, E09 and E10 recorded before fixes). Existing baseline and optimized tags and evidence remain unchanged. There was no remote or push in this phase.
 
 ## Implemented and verified
 
@@ -20,6 +20,8 @@ Phase E warm SQL comparison: nine alternating Phase D runs median 52.661 ms and 
 
 ## Explicitly skipped clean-install test
 
+Update: fresh installations were tested later, in Phase H of [the technical report](FINAL_TECHNICAL_REPORT.md).
+
 Creating isolated fresh databases under temporary names was not approved. The current setup and connection allowlist hardcode `portfolio_ops_demo` and `portfolio_ops_remote_demo`; both already contain demo data and setup refuses to overwrite them. No clean install, reset, schema drop or new database was attempted. To perform this test safely, first obtain owner approval specifically for two new temporary database names and their lifecycle; verify affected-drive free space; use an isolated test copy configured to allow only those names; run fresh setup, module schema commands, migrations, seeds and tests with small fixtures; inspect results; do not delete the databases without separately authorized cleanup. The existing demo upgrade was exercised without resetting data.
 
 ## Remaining limitations and gate
@@ -31,4 +33,4 @@ Creating isolated fresh databases under temporary names was not approved. The cu
 - Original review's covering-index opportunity was not revisited; no production performance claim is made.
 - During final work a PowerShell credential-scan variable collided with an automatic variable and a commit command had a variable-colon interpolation parser error. Both commands were corrected and rerun; no secret was printed and no partial commit resulted from the parser error.
 
-Next phase is Claude Code Phase F visual polish; owner review and publication approval remain pending. Do not create a remote, release tag or push.
+The next phase was the visual polish by Claude Code (Phase F).

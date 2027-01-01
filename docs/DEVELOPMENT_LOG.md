@@ -24,7 +24,7 @@ Baseline tag check initially reported an existing tag due to a PowerShell null-v
 
 Review phase (Claude Code): reproduced the baseline, recorded findings in CODE_REVIEW.md before changing code, then fixed F1-F10 in separate commits. Changed config.php, report.php, assets.php, public/index.php, bin/sync.php, bin/benchmark.php and the tests; added two .htaccess files. bin/benchmark.php now takes its EXPLAIN from the report query itself, so the two cannot drift apart. A covering index was tested on a temporary table and rejected because it was slower.
 
-Phase C: verified Claude changes and Apache access rules, reran tests and recorded independent optimized benchmark observations. No implementation correction made. History scan was limited to stated patterns and current credential values; owner must inspect author metadata and approve any publication.
+Phase C: verified Claude changes and Apache access rules, reran tests and recorded independent optimized benchmark observations. No implementation correction made. History scan was limited to stated patterns and current credential values.
 
 Phase D (Claude Code), from commit a23caaa: added ten module screens, sign-in, a shared layout, local CSS, SVG icons and charts. Bootstrap and Chart.js were not available locally and were not downloaded. The enqueue, requeue and reconciliation lock code moved from bin/ into shared functions. Business rules, report SQL and tables are unchanged. The new CSV route first sent only the header row, because the database connection was released before the rows were read; tests/ui.php found this before the commit, and it is fixed. Commits 376fa73 to 1be831c.
 
@@ -54,7 +54,7 @@ Phase F (Claude Code), from commit 18bd143: polished the screens after Phase E. 
 
 Phase G: Reviewed the changes from a23caaa through c8ac45a, reran regression and local HTTP checks, reviewed migration replay and prepared owner-facing walkthrough, interview guide and appended technical evidence. A browser could not be connected in this session. No application-code fix was made. Clean installation needs separately approved isolated databases. Existing synthetic test fixtures are retained; no reset or publication performed.
 
-Phase G publication scan: 304 reachable blobs, selected credential values/token patterns and private filenames yielded zero matches; selected employer/path indicators and PNG text/EXIF markers yielded none. Scope-limited scan; author metadata and intended public content still need owner review.
+Phase G publication scan: 304 reachable blobs, selected credential values/token patterns and private filenames yielded zero matches; selected employer/path indicators and PNG text/EXIF markers yielded none. Scope-limited scan.
 
 Phase H (Claude Code): quoted the reserved column name `row_number`, requested the traditional `EXPLAIN` format and limited one plan check to MariaDB. Business rules, report SQL and table structure are unchanged, so existing installations need no migration. Extended `.gitignore` and removed the private interview guide from the tracked files.
 

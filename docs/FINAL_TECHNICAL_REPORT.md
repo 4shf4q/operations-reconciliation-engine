@@ -1,8 +1,29 @@
 # Final technical report
 
-## Executive summary and scope
+This is an independent Core PHP demonstration, developed with OpenAI Codex and Claude Code. It uses synthetic data and is not production or employer code.
 
-This is an independent, AI-assisted Core PHP demonstration using synthetic data, not production or historical employer code. Phase C independently inspected the baseline-to-optimized diff and Claude Code's review evidence, reran representative tests, and measured the optimized query. Core checks passed. Owner review and authorization to publish remain pending. Do not infer professional experience or a human correction from this repository.
+The sections follow the order of the work. Each phase describes the state at that time, so a later section can replace an earlier statement. For the current state, read [Review status](#review-status) and [Conditional joins](#conditional-joins-2027-01-02).
+
+## Development approach and attribution
+
+| Area | Who or what |
+|---|---|
+| Requirements | The project owner set the goals, scope and working rules. The owner also approved the later optimization, privacy and repository steps. |
+| First implementation, baseline, Phase C and G verification, Phase E backend | OpenAI Codex |
+| Independent review, fixes F1-F10, Phase D and F screens, MySQL support, conditional joins | Claude Code |
+| Automated testing | 17 PHP scripts, syntax checks and benchmarks, written and run by the AI tools |
+
+"Independent" in these documents means that one AI tool checked the work of the other, or repeated a check. It does not mean a review by a person.
+
+Commits carry the owner's name because the tools worked in the owner's repository. The author name does not show who wrote the code. Claude Code commits have a `Co-Authored-By` line; Codex commits do not. See the [AI development log](AI_DEVELOPMENT_LOG.md).
+
+## Review status
+
+As of 2027-01-02, the owner has not completed a personal review of the code. No direct code contribution by the owner is documented. The evidence in this report comes from AI-assisted reviews and automated tests.
+
+## Phase C summary and scope
+
+Phase C independently inspected the baseline-to-optimized diff and Claude Code's review evidence, reran representative tests, and measured the optimized query. Core checks passed.
 
 Baseline `fb6d574` (`v0.1-baseline`); review findings `4ffb67d`; optimized `954cf8b` (`v0.2-optimized`). No remote or push was configured during verification.
 
@@ -63,15 +84,9 @@ Claude's comparison used nine alternating warm runs on the same 100,000 collecti
 - **Reconciliation:** `reconcile.php` streams a validated bank CSV, identifies imports by content hash and requires unique normalized reference, exact currency and decimal amount. Ambiguous, missing or mismatched entries stay in review. Transactions and a unique deposit link protect matching.
 - **Scheduled jobs:** `php bin/sync.php run`, `php bin/reconcile.php run`, `php bin/assets.php expire`, and `php bin/inventory.php snapshot` are commands to schedule externally; no scheduler is installed. Asset expiry respects later assignments and inclusive UTC expiry. The first inventory snapshot of a UTC month records the state at execution time, not a reconstructed month-start state.
 
-## History and publication
+## Phase C history scan
 
-Current tracked paths and all 105 reachable historical blobs were checked for `.env`, local instruction and handover filenames, common dump/database suffixes, current demo credential values, and common private-key and token patterns. No matches were found in those checks. This is not a comprehensive secret scanner or a guarantee that all sensitive information was detected. Commit metadata contains an author name and email; the owner must decide whether that identity is suitable for publication. Owner contribution and identity have not been independently verified.
-
-The owner must inspect the code, report, Git history, author metadata and AI attribution; review intended public content; select the destination repository; and explicitly approve publication. Only after that approval, check `git status`, confirm the desired remote and absence of an existing `v1.0-portfolio` tag, create that tag on the approved commit, then push the chosen branch and tag to the specified remote. Do not create a remote, tag or push before approval.
-
-## Contribution attribution
-
-Codex authored the initial AI-assisted implementation, baseline and Phase C verification/report. Claude Code performed the AI-assisted review, fixes and comparative benchmark. Owner supplied the project objectives and instructions; direct code contributions and professional claims have not been verified.
+Current tracked paths and all 105 reachable historical blobs were checked for `.env`, local instruction and handover filenames, common dump/database suffixes, current demo credential values, and common private-key and token patterns. No matches were found in those checks. This is not a comprehensive secret scanner or a guarantee that all sensitive information was detected.
 
 ## Phase G independent release verification (2026-12-31)
 
@@ -85,11 +100,11 @@ All 11 screen routes and three representative local assets returned HTTP 200 on 
 
 Independent fresh installation was not run: the two hardcoded demo database names already exist, setup refuses existing databases, and additional databases require owner approval. Safe reproduction needs approval for two temporary names and their lifecycle, an isolated copy configured to permit only those names, free-space check, then setup, module schema commands, migrations, seeds and tests; no existing database should be dropped. Upgrade evidence is migration replay on the existing databases, not proof of a clean install. Disk free at verification: C: 18,254,749,696 bytes; D: 25,181,532,160 bytes; DB data directory is on D:. No other databases were intentionally accessed. Fictional seeded data and test fixtures are retained.
 
-An independent interactive browser was unavailable in this session. Source for the mobile menu and the existing 390-pixel screenshot were inspected, but mobile interaction, live visual layout, other browsers, screen readers and GitHub rendering were not independently verified in Phase G. Phase F browser claims remain its own recorded evidence. Owner visual review is required. See `docs/DEMO_WALKTHROUGH.md` and `docs/OWNER_INTERVIEW_GUIDE.md`.
+An independent interactive browser was unavailable in this session. Source for the mobile menu and the existing 390-pixel screenshot were inspected, but mobile interaction, live visual layout, other browsers, screen readers and GitHub rendering were not independently verified in Phase G. Phase F browser claims remain its own recorded evidence. See `docs/DEMO_WALKTHROUGH.md`.
 
-Before publication the owner must review the UI and code, attribution, public content and Git author name/email, choose the destination and explicitly approve publishing. No remote, push or release tag was created in Phase G. Existing baseline and optimized tags remain in place.
+No remote, push or release tag was created in Phase G. Existing baseline and optimized tags remain in place.
 
-Selected publication scan: 304 reachable historical blobs checked for current demo credential values and common token/private-key patterns; zero matches. Reachable path names contained no ignored instruction/handover, `.env`, database or dump names in the selected patterns. Tracked text scan found no selected employer/path/private-key indicators; eight PNGs had no searched text/EXIF metadata markers. These limited checks do not guarantee absence of other secrets, personal metadata or sensitive content. Commit author identity is present in Git metadata and needs owner review.
+Selected publication scan: 304 reachable historical blobs checked for current demo credential values and common token/private-key patterns; zero matches. Reachable path names contained no ignored instruction/handover, `.env`, database or dump names in the selected patterns. Tracked text scan found no selected employer/path/private-key indicators; eight PNGs had no searched text/EXIF metadata markers. These limited checks do not guarantee absence of other secrets, personal metadata or sensitive content.
 
 ## Phase H pre-publication audit (2027-01-01)
 
@@ -111,7 +126,7 @@ AI-assisted audit and corrections by Claude Code, which also wrote part of this 
 
 The improvement from the join change therefore applies to MariaDB. It made no measurable difference on this MySQL server. The cause was not investigated in this phase; see the section on conditional joins below.
 
-**Publication scan.** No credential, key, employer name or private path was found in the patch text of all 43 commits by pattern search. This does not prove that nothing sensitive exists. Owner review and approval remain pending.
+**Publication scan.** No credential, key, employer name or private path was found in the patch text of all 43 commits by pattern search. This does not prove that nothing sensitive exists.
 
 ## Git history privacy rewrite (2027-01-01)
 
@@ -142,4 +157,4 @@ Claude Code investigated why the first optimization helped MariaDB but not MySQL
 
 The earlier MariaDB baselines of 504.9 and 533.0 ms probably used a poor plan caused by wrong index statistics. This is an inference, because the original server state cannot be reproduced. Those results stay unchanged as historical records and must not be combined with the new ones. Details: [DATABASE_OPTIMIZER_COMPARISON.md](DATABASE_OPTIMIZER_COMPARISON.md).
 
-The tags `v0.1-baseline` and `v0.2-optimized` were not moved, so neither contains this change. The owner's own code review is still pending.
+The tags `v0.1-baseline` and `v0.2-optimized` were not moved, so neither contains this change.

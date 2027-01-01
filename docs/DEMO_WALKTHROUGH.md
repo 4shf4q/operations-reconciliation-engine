@@ -1,4 +1,4 @@
-﻿# Demo walkthrough
+# Demo walkthrough
 
 The demo uses fictional data in `portfolio_ops_demo` and `portfolio_ops_remote_demo`. Start the server from the project root with `php -S 127.0.0.1:18880 -t public`; open http://127.0.0.1:18880/index.php. Existing local installations may already use http://127.0.0.1:18881/index.php for screens, but the sync worker still calls port 18880. Serve only `public/` and keep both ports on loopback.
 
