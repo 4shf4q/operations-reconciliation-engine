@@ -57,7 +57,7 @@ Claude's comparison used nine alternating warm runs on the same 100,000 collecti
 
 ## Technical Summary
 
-- **SQL indexes:** `bin/schema.sql` defines the date/ID ordering index and customer-name index. `report.php` binds filters and orders by date and ID. A LEFT JOIN permits the optimizer to start at the collection index under the enforced relationship constraints. Totals still scan; deep offsets still cost work. `php bin/benchmark.php` prints plans and timings.
+- **SQL indexes:** `bin/schema.sql` defines the date/ID ordering index and customer-name index. `report.php` binds filters and orders by date and ID. A LEFT JOIN permits the optimizer to start at the collection index under the enforced relationship constraints. The joins are added only when a query uses a branch or customer column. Totals still scan; deep offsets still cost work. `php bin/benchmark.php` prints plans and timings.
 - **Lookup:** `public/lookup.php` performs an escaped, parameterized prefix search after three characters, with a 100-row limit and stable order. `public/index.php` debounces requests and discards stale responses. This avoids rendering 14,000 options at load time.
 - **API idempotency:** `public/remote.php` authenticates a local request, stores a unique key and returns the same ID for identical retries; conflicting payloads return 409. `bin/sync.php` persists attempts and uses a bounded retry schedule, without a database transaction during HTTP. This is an outgoing demo, not an importer from a real external API.
 - **Reconciliation:** `reconcile.php` streams a validated bank CSV, identifies imports by content hash and requires unique normalized reference, exact currency and decimal amount. Ambiguous, missing or mismatched entries stay in review. Transactions and a unique deposit link protect matching.
@@ -109,7 +109,7 @@ AI-assisted audit and corrections by Claude Code, which also wrote part of this 
 | MariaDB 12.3.4 | 533.0 (489.5-909.7) | 46.6 (39.4-82.4) |
 | MySQL 9.7.4 | 188.3 (177.9-280.2) | 186.4 (171.6-272.8) |
 
-The improvement from the join change therefore applies to MariaDB. It made no measurable difference on this MySQL server. The cause was not investigated further.
+The improvement from the join change therefore applies to MariaDB. It made no measurable difference on this MySQL server. The cause was not investigated in this phase; see the section on conditional joins below.
 
 **Publication scan.** No credential, key, employer name or private path was found in the patch text of all 43 commits by pattern search. This does not prove that nothing sensitive exists. Owner review and approval remain pending.
 
@@ -130,3 +130,16 @@ Statements in earlier sections that commit metadata contains a personal email, o
 The owner declares: "I confirm that no proprietary source code was copied from my employer's projects into this portfolio. The portfolio is a standalone demonstration using synthetic data and general business workflows inspired by my professional experience."
 
 This is the owner's own statement. A limited similarity check by Claude Code found no copied application code, but it was not a formal intellectual property audit and does not independently prove the statement.
+
+## Conditional joins (2027-01-02)
+
+Claude Code investigated why the first optimization helped MariaDB but not MySQL, and the owner approved the resulting change (`639b5a5`).
+
+- **Cause:** the totals joined two tables without using them. MariaDB drops such outer joins; MySQL 9.7.4 performed 100,000 unnecessary lookups.
+- **Change:** `report.php` joins branches and customers only when the query uses them. No index and no engine-specific code was added.
+- **Result, one session, totals median:** MySQL 183.4 to 43.8 ms, MariaDB 38.5 to 35.9 ms. The first page stayed at 1 to 2 ms.
+- **Checks:** identical results for 81 filter combinations, and all 17 test scripts passed on MySQL 9.7.4 and MariaDB 12.3.4. PHP syntax checks passed for 60 files on PHP 8.1.34 and 8.6.1.
+
+The earlier MariaDB baselines of 504.9 and 533.0 ms probably used a poor plan caused by wrong index statistics. This is an inference, because the original server state cannot be reproduced. Those results stay unchanged as historical records and must not be combined with the new ones. Details: [DATABASE_OPTIMIZER_COMPARISON.md](DATABASE_OPTIMIZER_COMPARISON.md).
+
+The tags `v0.1-baseline` and `v0.2-optimized` were not moved, so neither contains this change. The owner's own code review is still pending.

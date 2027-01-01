@@ -59,3 +59,5 @@ Phase G publication scan: 304 reachable blobs, selected credential values/token 
 Phase H (Claude Code): quoted the reserved column name `row_number`, requested the traditional `EXPLAIN` format and limited one plan check to MariaDB. Business rules, report SQL and table structure are unchanged, so existing installations need no migration. Extended `.gitignore` and removed the private interview guide from the tracked files.
 
 Privacy rewrite (Claude Code), 2027-01-01: replaced the personal email in commit and tag metadata with a GitHub noreply address, removed the private interview guide from all commits and updated quoted commit hashes. Application code, messages, names, dates and order are unchanged. Details: FINAL_TECHNICAL_REPORT.md.
+
+Conditional joins (Claude Code), 2027-01-02: investigated the MySQL and MariaDB plans, then changed reportStatement() to join branches and customers only when used (639b5a5). Extended tests/run.php. No schema or index change. Details: DATABASE_OPTIMIZER_COMPARISON.md.

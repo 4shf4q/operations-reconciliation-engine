@@ -37,3 +37,5 @@ Phase G: Codex independently reviewed the Phase D–F changes and recorded regre
 Phase H: Claude Code audited the project before publication, tested fresh installations, fixed the installation on MySQL, and corrected the README and reports. The owner asked for these corrections. Owner code review remains pending.
 
 Privacy rewrite: Claude Code rewrote the Git history at the owner's request to remove a personal email address and a private note. AI attribution was kept. Owner code review remains pending.
+
+Conditional joins: Claude Code investigated the optimizer difference, proposed the change and, after the owner's approval, implemented and tested it. Owner code review remains pending.

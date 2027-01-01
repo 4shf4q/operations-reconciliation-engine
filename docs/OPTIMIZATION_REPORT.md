@@ -24,3 +24,7 @@ New tests for F2-F8 were run against the old behaviour. The F2, F3, F5, F6 and F
 ## Not changed
 
 No index was added; the tested covering index was slower. Remaining opportunities are listed in CODE_REVIEW.md.
+
+## Later change (2027-01-02)
+
+The report now joins branches and customers only when a query uses them (`639b5a5`). This gives MySQL the gain on totals that MariaDB already had. See [DATABASE_OPTIMIZER_COMPARISON.md](DATABASE_OPTIMIZER_COMPARISON.md).

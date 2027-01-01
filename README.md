@@ -89,9 +89,19 @@ See the [reset-free walkthrough](docs/DEMO_WALKTHROUGH.md) for routes and expect
 
 ## Performance
 
-On 100,000 synthetic collections, the median time for the totals and first page fell from 504.9 ms to 55.6 ms after the query was changed (nine warm runs each, MariaDB 10.4, on a shared Windows computer). A repeat on MariaDB 12.3.4 fell from 533.0 ms to 46.6 ms. Two later runs of the optimized code alone, on the first server, had medians of 108.8 ms and 163.2 ms, so times vary with load.
+**First measurements.** On 100,000 synthetic collections, the median time for the totals and first page fell from 504.9 ms to 55.6 ms after the query was changed (nine warm runs each, MariaDB 10.4, on a shared Windows computer). A repeat on MariaDB 12.3.4 fell from 533.0 ms to 46.6 ms. Two later runs of the optimized code alone, on the first server, had medians of 108.8 ms and 163.2 ms, so times vary with load.
 
-The gain is specific to MariaDB. On MySQL 9.7.4 the same change made no measurable difference (188.3 ms before, 186.4 ms after). [Method and all results](docs/FINAL_BENCHMARKS.md)
+On MySQL 9.7.4 the same change made no measurable difference (188.3 ms before, 186.4 ms after). [Method and all results](docs/FINAL_BENCHMARKS.md)
+
+**Latest controlled measurements.** A later investigation found the reason: MariaDB drops the two joins that the totals do not need, and MySQL does not. The report now leaves them out itself. Totals query only, 25 warm runs each, with fresh index statistics:
+
+| Version | MySQL 9.7.4 | MariaDB 12.3.4 |
+|---|---:|---:|
+| First version | 181.4 ms | 132.5 ms |
+| After the first change | 178.4 ms | 40.4 ms |
+| Current | 43.8 ms | 35.9 ms |
+
+The first MariaDB measurements probably used a poor execution plan caused by wrong index statistics. This is an inference, because that server state cannot be reproduced. Do not combine numbers from the two sets. [Plans, method and limits](docs/DATABASE_OPTIMIZER_COMPARISON.md)
 
 ## Tests
 
@@ -137,7 +147,7 @@ If PHP reports a missing extension, enable it in the selected PHP installation. 
 - Totals read every matching row and deep pages still sort, so both slow down as data grows.
 - Only Chrome was used to check the screens. No screen reader was tested.
 
-More detail: [database](docs/DATABASE.md), [API](docs/API_DOCUMENTATION.md), [code review](docs/CODE_REVIEW.md), [optimization](docs/OPTIMIZATION_REPORT.md), [interface checks](docs/UI_AUDIT.md), [backend verification](docs/PHASE_E_VERIFICATION.md).
+More detail: [optimizer comparison](docs/DATABASE_OPTIMIZER_COMPARISON.md), [database](docs/DATABASE.md), [API](docs/API_DOCUMENTATION.md), [code review](docs/CODE_REVIEW.md), [optimization](docs/OPTIMIZATION_REPORT.md), [interface checks](docs/UI_AUDIT.md), [backend verification](docs/PHASE_E_VERIFICATION.md).
 
 ## License
 

@@ -72,3 +72,5 @@ It made reads and writes slower here, so it was not added. The cause was not inv
 - Parallel users and tables above 100,000 rows were not tested.
 
 - Added 2027-01-01: these results are for MariaDB. On MySQL 9.7.4 the same change made no measurable difference. See Phase H in FINAL_TECHNICAL_REPORT.md.
+
+- Added 2027-01-02: the results above are historical and unchanged. Later controlled measurements, and the likely reason for the slow baseline, are in [DATABASE_OPTIMIZER_COMPARISON.md](DATABASE_OPTIMIZER_COMPARISON.md). Do not combine the two sets.

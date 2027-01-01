@@ -23,7 +23,7 @@ page('Technical evidence', 'evidence', 'How the project works, what was measured
             ['One month, first page, HTTP', '5', '115.5', '17.2'],
             ['CSV of 50,000 rows, HTTP', '5', '950.8', '293.9'],
         ]); ?>
-        <p>The optimized query reads collections in date order through an existing index. The old one started from branches and sorted every match. A new covering index was tested and rejected, because it made reads and inserts slower. Two later runs of the optimized query alone had medians of 108.8 ms and 163.2 ms, so times vary with load. The gain is specific to MariaDB: on MySQL 9.7.4 the change made no measurable difference.</p>
+        <p>The optimized query reads collections in date order through an existing index. The old one started from branches and sorted every match. A new covering index was tested and rejected, because it made reads and inserts slower. Two later runs of the optimized query alone had medians of 108.8 ms and 163.2 ms, so times vary with load. On MySQL 9.7.4 that change made no measurable difference, because MySQL kept two joins that the totals do not need. The report now leaves them out. Later measurements are in docs/DATABASE_OPTIMIZER_COMPARISON.md and should not be combined with these.</p>
     </section>
     <div class="columns">
         <section class="panel">

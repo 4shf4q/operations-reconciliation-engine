@@ -6,4 +6,5 @@
 - Phase G release verification: core checks and release evidence complete; independent browser interaction and clean installation remain untested. See docs/FINAL_TECHNICAL_REPORT.md.
 - Phase H pre-publication audit: fresh installation tested and corrected on MariaDB and MySQL. See docs/FINAL_TECHNICAL_REPORT.md.
 - Privacy rewrite of the Git history: completed on 2027-01-01. See docs/FINAL_TECHNICAL_REPORT.md.
+- Conditional joins for the report totals: completed on 2027-01-02. See docs/DATABASE_OPTIMIZER_COMPARISON.md.
 - Owner review and explicit publication approval: pending. The repository is in a private GitHub remote. It has not been made public.
