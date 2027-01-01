@@ -10,3 +10,20 @@ HANDOVER.md
 03_UI_AND_MODULE_INTEGRATION.md
 04_BACKEND_COMPLETION_AND_REVIEW.md
 05_FINAL_POLISH_AND_RELEASE.md
+
+# Local settings, except the example
+.env.*
+!.env.example
+
+# Archives, database dumps and editor files
+*.zip
+*.7z
+*.rar
+*.sql
+!bin/schema.sql
+.idea/
+.vscode/
+
+# Private notes: keep on this computer only
+docs/OWNER_INTERVIEW_GUIDE.md
+PUBLICATION_READINESS.md
