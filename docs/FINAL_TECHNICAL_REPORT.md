@@ -19,7 +19,7 @@ Commits carry the owner's name because the tools worked in the owner's repositor
 
 ## Review status
 
-As of 2027-01-02, the owner has not completed a personal review of the code. No direct code contribution by the owner is documented. The evidence in this report comes from AI-assisted reviews and automated tests.
+The owner states that they reviewed the codebase on 2027-01-02. The code was written by OpenAI Codex and Claude Code, and no direct code contribution by the owner is documented. The technical evidence in this report comes from AI-assisted reviews and automated tests.
 
 ## Phase C summary and scope
 

@@ -8,4 +8,4 @@
 - Privacy rewrite of the Git history: completed on 2027-01-01. See docs/FINAL_TECHNICAL_REPORT.md.
 - Conditional joins for the report totals: completed on 2027-01-02. See docs/DATABASE_OPTIMIZER_COMPARISON.md.
 - Documentation review: completed on 2027-01-02.
-- Open: owner code review. See [Review status](docs/FINAL_TECHNICAL_REPORT.md#review-status).
+- Owner code review: completed on 2027-01-02, as stated by the owner. See [Review status](docs/FINAL_TECHNICAL_REPORT.md#review-status).

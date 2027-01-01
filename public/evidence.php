@@ -64,7 +64,7 @@ page('Technical evidence', 'evidence', 'How the project works, what was measured
     </section>
     <section class="panel">
         <h2>Contributions</h2>
-        <p>Codex wrote the first version and its verification report. Claude Code reviewed and optimized it and built these screens. Codex then added review decisions, job history and audited actions, and Claude Code polished the interface. Both are AI tools. The project owner set the goals; the owner's review is still pending.</p>
+        <p>Codex wrote the first version and its verification report. Claude Code reviewed and optimized it and built these screens. Codex then added review decisions, job history and audited actions, and Claude Code polished the interface. Both are AI tools. The project owner set the goals and states that they reviewed the codebase on 2027-01-02.</p>
     </section>
     <?php
 });
